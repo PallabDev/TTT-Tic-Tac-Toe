@@ -1,130 +1,58 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/lib/auth-context";
-import { api } from "@/lib/api";
+import Link from "next/link";
+import { Suspense, useSyncExternalStore } from "react";
+import { useSearchParams } from "next/navigation";
+import { ArrowUpRight, Link2, ShieldCheck, Zap } from "lucide-react";
+import { useGuest } from "@/lib/guest-context";
+import { ArenaHeader, ArenaFooter } from "@/components/arena-shell";
+import { RoomEntry } from "@/components/room-entry";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 
-const ROOM_KEY = "ttt_room_id";
+function subscribeToStoredRoom(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+}
+function readStoredRoom() {
+  const code = localStorage.getItem("ttt_room_id");
+  return code && /^\d{6}$/.test(code) ? code : null;
+}
+
+function EntrySkeleton() {
+  return <Card className="entry-card" aria-label="Getting your seat ready" role="status"><Skeleton className="h-7 w-2/3" /><Skeleton className="h-4 w-full" /><Skeleton className="h-14 w-full mt-4" /><Skeleton className="h-28 w-full" /><Skeleton className="h-12 w-full" /></Card>;
+}
+
+function LobbyContent() {
+  const { player, loading } = useGuest();
+  const params = useSearchParams();
+  const previousRoom = useSyncExternalStore(subscribeToStoredRoom, readStoredRoom, () => null);
+  const mode = params.get("mode") === "join" ? "join" : "create";
+
+  return (
+    <div className="arena-page">
+      <ArenaHeader compact />
+      <main id="main-content" className="arena-container lobby-main">
+        <section className="lobby-copy">
+          <p className="eyebrow text-primary">Good company. Better competition.</p>
+          <h1>Bring a friend.<br /><span>Bring your game.</span></h1>
+          <p>No queues. No strangers. Just the two of you and a nine-square score to settle.</p>
+          <div className="lobby-facts">
+            <div className="lobby-fact"><ShieldCheck aria-hidden="true" />Private room. Exactly two seats.</div>
+            <div className="lobby-fact"><Link2 aria-hidden="true" />Invite with a link or a six-digit code.</div>
+            <div className="lobby-fact"><Zap aria-hidden="true" />Live moves. Instant rematches.</div>
+          </div>
+        </section>
+        <section className="entry-region" aria-label="Enter the arena">
+          {loading ? <EntrySkeleton /> : <RoomEntry defaultName={player?.name} mode={mode} />}
+          {player && previousRoom && <Link className="previous-room" href={`/room/${previousRoom}`}>Continue previous room <ArrowUpRight aria-hidden="true" className="size-4" /></Link>}
+        </section>
+      </main>
+      <ArenaFooter />
+    </div>
+  );
+}
 
 export default function LobbyPage() {
-    const { user, loading: authLoading, logout } = useAuth();
-    const router = useRouter();
-    const [joinCode, setJoinCode] = useState("");
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState("");
-
-    useEffect(() => {
-        if (!authLoading && !user) {
-            router.replace("/login");
-        }
-    }, [user, authLoading, router]);
-
-    if (authLoading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center p-5 bg-neutral-primary-soft">
-                <p className="text-sm text-body-subtle">Checking authentication...</p>
-            </div>
-        );
-    }
-
-    if (!user) return null;
-
-    const createRoom = async () => {
-        setLoading(true);
-        setError("");
-        try {
-            const res = await api.rooms.create();
-            localStorage.setItem(ROOM_KEY, res.data.room.roomId);
-            router.push(`/room/${res.data.room.roomId}`);
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Failed to create room");
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const joinRoom = async () => {
-        setLoading(true);
-        setError("");
-        try {
-            const code = joinCode.trim();
-            await api.rooms.join(code);
-            localStorage.setItem(ROOM_KEY, code);
-            router.push(`/room/${code}`);
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Failed to join room");
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const continueRoom = () => {
-        const stored = localStorage.getItem(ROOM_KEY);
-        if (stored) router.push(`/room/${stored}`);
-    };
-
-    return (
-        <div className="min-h-screen flex items-center justify-center p-5 bg-neutral-primary-soft">
-            <div className="w-full max-w-[420px] sketch-card bg-neutral-primary-medium fade-in">
-                <div className="flex items-center justify-between mb-5">
-                    <h2 className="text-3xl font-hand font-normal text-heading">Lobby</h2>
-                    <button
-                        type="button"
-                        className="sketch-button sketch-button-secondary text-xs px-4 py-1.5"
-                        onClick={logout}
-                    >
-                        Logout
-                    </button>
-                </div>
-
-                <p className="text-sm text-body-subtle mb-6">
-                    Logged in as <strong className="text-body font-semibold">{user?.email}</strong>
-                </p>
-
-                <div className="flex flex-col gap-4">
-                    <button
-                        type="button"
-                        onClick={createRoom}
-                        disabled={loading}
-                        className="sketch-button w-full py-3"
-                    >
-                        Create Room
-                    </button>
-
-                    <div className="flex flex-col">
-                        <label htmlFor="joinCode" className="sketch-label">Join Existing Game</label>
-                        <input
-                            id="joinCode"
-                            className="sketch-input"
-                            placeholder="Enter 6-digit room code"
-                            value={joinCode}
-                            onChange={(e) => setJoinCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                        />
-                    </div>
-
-                    <button
-                        type="button"
-                        onClick={joinRoom}
-                        disabled={loading || joinCode.length !== 6}
-                        className="sketch-button sketch-button-secondary w-full py-2.5"
-                    >
-                        Join Room
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={continueRoom}
-                        className="sketch-button sketch-button-ghost w-full py-2 text-sm text-body-subtle hover:text-heading"
-                    >
-                        Continue Previous Room
-                    </button>
-
-                    {error && (
-                        <p className="text-danger text-sm text-center font-medium">{error}</p>
-                    )}
-                </div>
-            </div>
-        </div>
-    );
+  return <Suspense fallback={<div className="arena-container loading-shell"><EntrySkeleton /></div>}><LobbyContent /></Suspense>;
 }

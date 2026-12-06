@@ -9,8 +9,9 @@ datasource db {
 
 model User {
   id                String    @id @default(cuid())
-  email             String    @unique
-  password          String
+  name              String    @default("Player")
+  email             String?   @unique
+  password          String?
   hashedRefreshToken String?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
@@ -26,6 +27,9 @@ model Room {
   turn      String   @default("X")
   status    String   @default("waiting") // waiting | playing | finished
   winner    String?
+  firstPlayedAt DateTime?
+  completedRounds Int @default(0)
+  version Int @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -45,5 +49,6 @@ model RoomPlayer {
   room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
 
   @@unique([userId, roomId])
+  @@unique([roomId, symbol])
   @@map("room_players")
 }

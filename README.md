@@ -1,19 +1,31 @@
 # T3 Arena - Multiplayer Tic-Tac-Toe
 
-A two-player tic-tac-toe app with email/password accounts, six-digit room codes, live game updates, and replay support. Players can create a room, invite a friend, and return to their previous room from the lobby.
+A live two-player tic-tac-toe app. Enter your name, create a room, and invite a friend with a six-digit code or a link. No account, email address, or password is needed.
+
+## Features
+
+- Anonymous guest sessions with display names (1–24 characters).
+- Exactly two seats per room, enforced by database constraints and transactions.
+- Invite links, copyable room codes, and remembered seats after refresh.
+- Live player names, turns, moves, and reconnect support through Socket.IO.
+- A line through the winning three cells and party confetti for wins.
+- One-tap replays and draw detection.
+- Landing-page statistics: rooms played, players online, and rounds finished.
+- Mobile layouts and reduced-motion support.
 
 ## Stack
 
-- Next.js 16 App Router, React 19, TypeScript, and Tailwind CSS 4.
-- PostgreSQL with Prisma 7 and the PostgreSQL driver adapter.
-- Socket.IO on a custom Node.js HTTP server for live room updates.
-- JWT access/refresh tokens and bcrypt password hashing.
+Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4, PostgreSQL, Prisma 7, and Socket.IO. A custom Node.js server runs Next.js and Socket.IO together.
+
+The UI uses shadcn components with shared dark-theme tokens, Kobra's adapted segmented room-code input, and Aceternity's Spotlight. Geist is served locally. Registry sources are configured in `components.json`; reusable controls live in `src/components/ui/`.
+
+The redesign target, design decisions, and desktop/mobile verification artifacts live in `docs/ui-redesign/`. The target image is a development reference; the actual pages use semantic HTML and working controls.
 
 ## Local setup
 
-Use Node.js 22.12+ (22.x), npm, and PostgreSQL. Docker with Compose is optional for running the supplied PostgreSQL 16 container.
+Use Node.js 22.18+ (22.x), npm, and PostgreSQL. Node.js 22.18+ is needed for the built-in TypeScript support used by the unit tests. Docker Compose is optional for running PostgreSQL 16.
 
-Run commands from the project root. In Windows PowerShell, use `npm.cmd` or `npx.cmd` if script execution policy blocks `npm` or `npx`.
+Run commands from the project root. On Windows PowerShell, use `npm.cmd` or `npx.cmd` if execution policy blocks `npm` or `npx`.
 
 ### 1. Install dependencies
 
@@ -23,7 +35,7 @@ npm ci
 
 ### 2. Configure the environment
 
-If `.env` already exists, keep it and review its values. Otherwise copy the template:
+Keep your existing `.env`, or copy the template:
 
 ```powershell
 Copy-Item .env.example .env
@@ -31,42 +43,32 @@ Copy-Item .env.example .env
 
 On macOS/Linux, use `cp .env.example .env`.
 
-The local `.env` created during initial setup already has fresh secrets. When copying the template, generate two different secrets by running this command twice, then replace `JWT_SECRET` and `JWT_REFRESH_SECRET` in `.env`:
+Replace the `JWT_SECRET` placeholder with a random secret of at least 32 characters:
 
 ```sh
 node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
 ```
 
-`.env` is ignored by Git and excluded from Docker builds; `.env.example` contains shareable placeholders.
-
 | Variable | Purpose |
 | --- | --- |
-| `DATABASE_URL` | Required PostgreSQL connection string. The template connects to the supplied container through `localhost:5433`. Change it if using another database. |
-| `JWT_SECRET` | Required secret for signing access tokens. |
-| `JWT_REFRESH_SECRET` | Required, separate secret for signing refresh tokens. |
-| `PORT` | Server port, default `3001`. See the shell override below. |
-| `NEXT_PUBLIC_SOCKET_URL` | Optional Socket.IO server URL. Empty uses the browser's current origin. Public value embedded at build time. |
+| `DATABASE_URL` | Required PostgreSQL connection string. The template uses `localhost:5433/tictactoe`. |
+| `JWT_SECRET` | Signs anonymous guest sessions stored in an HttpOnly cookie. Keep this stable across deployments so guests retain their seats. |
+| `PORT` | HTTP and Socket.IO port. Defaults to `3001`. |
+| `NEXT_PUBLIC_SOCKET_URL` | Optional public Socket.IO URL. Leave empty for the same origin, including `https://ttt.pallabdev.in`. It is embedded at build time. |
 
-Prisma CLI loads `.env` through `prisma.config.ts`, and Next.js loads it for the application. The custom server reads `PORT` before Next.js loads `.env`, so changing the port requires setting it in the shell too:
+The custom server loads Next.js environment files before reading its settings. Prisma CLI loads `.env` through `prisma.config.ts`. Local `.env` files are excluded from Git and Docker builds.
 
-```powershell
-$env:PORT = "3002"
-npm run dev
-```
-
-On macOS/Linux, use `PORT=3002 npm run dev`. `NEXT_PUBLIC_APP_URL` is present in the supplied Compose configuration but is currently unused by the application.
+`JWT_REFRESH_SECRET` and `NEXT_PUBLIC_APP_URL` from older configurations are no longer used.
 
 ### 3. Start PostgreSQL
-
-To use the supplied database container:
 
 ```sh
 docker compose up -d postgres
 ```
 
-This exposes PostgreSQL at `localhost:5433` with database `tictactoe`, user `admin`, and password `admin123`, matching the template. Data persists in the `pg_data` volume. These credentials are for local development.
+The supplied container uses database `tictactoe`, username `admin`, and password `admin123`, exposed on `localhost:5433`. Data persists in `pg_data`. Use these credentials for local development only.
 
-Alternatively, create a PostgreSQL database yourself and update `DATABASE_URL`.
+Alternatively, create your own PostgreSQL database and update `DATABASE_URL`.
 
 ### 4. Generate the client and apply migrations
 
@@ -75,7 +77,7 @@ npx prisma generate
 npx prisma migrate deploy
 ```
 
-The database must be running before applying migrations. When intentionally changing the schema during development, use `npx prisma migrate dev --name describe_your_change` to create a new migration.
+The database must be running before applying migrations. For intentional schema changes during development, use `npx prisma migrate dev --name describe_your_change`.
 
 ### 5. Start the app
 
@@ -83,31 +85,57 @@ The database must be running before applying migrations. When intentionally chan
 npm run dev
 ```
 
-Open [http://localhost:3001](http://localhost:3001). Use the custom server through the npm scripts so Socket.IO starts alongside Next.js.
+Open [http://localhost:3001](http://localhost:3001). Use the npm scripts to start the custom server so Socket.IO runs alongside Next.js.
 
-## Playing a match
+## Playing
 
-1. Open the login page and register an account.
-2. Create a room from the lobby and share its six-digit code.
-3. Have your friend sign in with a different account and join using that code. For local testing, use another browser or a private window.
-4. The creator plays X and the second player plays O. Take turns until a win or draw, then use the replay control to start another round.
+1. Choose **Create a room** or **Join a friend** on the landing page.
+2. Enter your display name. Creating a room reserves X for you.
+3. Copy the invite link or six-digit room code and send it to a friend.
+4. Your friend enters their name and joins as O. A third player cannot join.
+5. Play until a win or draw, then choose **Play again**.
 
-## Commands
+Guest seats are remembered by a signed browser cookie for 30 days. Use separate browsers or a private window to test two players. Tabs sharing the same cookie share a seat. Clearing cookies loses access to that guest seat.
+
+The old `/login` URL redirects to the name-only lobby; account login and registration endpoints have been removed. Existing account records remain in the database for historical room references.
+
+## Statistics
+
+- **Rooms played** counts distinct rooms where two players have started a game.
+- **Players online** counts distinct named guests with a connected Socket.IO session. Multiple tabs count once; unnamed visitors are excluded.
+- **Rounds finished** counts wins and draws, including replays. Finishing a round increments this once.
+
+Room and round counts persist in PostgreSQL. Presence updates on connect/disconnect, with Socket.IO heartbeat detection for interrupted connections. The landing page also refreshes statistics every 10 seconds. Presence currently covers one Node.js process; multiple app replicas require shared presence storage and a Socket.IO adapter.
+
+The migration preserves existing rooms. Historical finished rooms count as one completed round because older versions did not store replay totals.
+
+## Commands and checks
 
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Run the custom server in development mode. |
+| `npm run dev` | Run the custom development server. |
 | `npm run build` | Generate the Prisma client and build Next.js. |
-| `npm start` | Run the custom server in production mode on a POSIX shell. |
+| `npm start` | Start the custom production server on Windows or macOS/Linux. |
 | `npm run lint` | Run ESLint. |
+| `npm test` | Test every winning line, draws, and unfinished boards. |
+| `npm run test:e2e` | Test guest entry, invites, concurrent joins/moves, presence, win effects, and replay in Chromium. |
 | `npx prisma migrate deploy` | Apply committed database migrations. |
 | `npx prisma studio` | Open the database browser. |
 
-There is currently no automated test script configured.
+Install the test browser once before running browser tests:
 
-## Production
+```sh
+npx playwright install chromium
+npm run test:e2e
+```
 
-For a Node.js deployment, set production database credentials and separate JWT secrets, then run:
+Browser tests start their own app on port `4317` with an isolated in-memory PostgreSQL-compatible PGlite database and apply the committed migrations. They do not connect to your configured or hosted database. PGlite serializes database work; test concurrent traffic against real PostgreSQL as well when changing transaction behavior. Failure traces and screenshots are written to `test-results/`.
+
+UI checks also cover keyboard tabs, inline validation and recovery, copyable invite links, reduced motion, and desktop/mobile/landscape layouts. Their screenshots and interaction video are saved under `docs/ui-redesign/evidence/`.
+
+## Production and Dokploy
+
+Set production database credentials and `JWT_SECRET`, then run:
 
 ```sh
 npm ci
@@ -116,39 +144,35 @@ npx prisma migrate deploy
 npm start
 ```
 
-The current `start` script uses POSIX environment-variable syntax. On Windows PowerShell, replace `npm start` with:
+This release includes a new migration, `20261207000100_anonymous_play`. Apply it before starting the updated application. The supplied Dockerfile already runs migrations at container startup.
 
-```powershell
-$env:NODE_ENV = "production"
-node server.js
-```
+In Dokploy, route `ttt.pallabdev.in` to container port `3001`, enable HTTPS, and select Let's Encrypt. Leave `NEXT_PUBLIC_SOCKET_URL` empty when the app and Socket.IO share the same domain. HTTPS is required in production because guest cookies are marked secure. Hosting must support a persistent Node.js process and WebSocket connections.
 
-Use HTTPS for production because refresh-token cookies are marked secure. Hosting must support a persistent Node.js process and Socket.IO connections; a standard serverless Next.js deployment does not run this custom server.
+### Supplied Docker Compose configuration
 
-### Docker and VPS deployment
+The supplied `compose.yaml` targets an existing VPS with an external `caddy_net` network and Caddy labels for `ttt.pallabdev.in`. For Dokploy deployments, configure routing through Dokploy's Domains settings and use its networks instead of the older Caddy integration.
 
-The Dockerfile builds the app, then applies committed migrations before starting the production server. `compose.yaml` runs both PostgreSQL and the web service, exposing the app on port `3001`.
+Replace the Compose file's database credentials and JWT secret before production use. Its explicit `environment` entries override local `.env` values. Inside Docker, PostgreSQL uses hostname `postgres` and port `5432`.
 
-The supplied Compose file targets a VPS with an external `caddy_net` network and a Caddy reverse proxy for `ttt.pallabdev.in`. Before deploying, replace its database credentials, JWT secrets, and domain settings. Its explicit `environment` values take precedence over `.env`; changing the local `.env` alone does not change the container's credentials or secrets. Inside Docker, the database hostname is `postgres` and the port is `5432`.
-
-Create the shared network once if it does not already exist, then start the stack:
+For the existing Caddy setup, create `caddy_net` once if absent, then start the stack:
 
 ```sh
 docker network create caddy_net
 docker compose up -d --build
 ```
 
-Caddy must be configured separately to serve the domain over HTTPS. The GitHub Actions workflow in `.github/workflows/deploy.yml` deploys pushes to `main` using a self-hosted runner and the `VPS_HOST`, `VPS_USER`, and `VPS_SSH_KEY` repository secrets. Review its target checkout path before using it on another server.
+Caddy must be configured separately. The workflow in `.github/workflows/deploy.yml` deploys pushes to `main` using a self-hosted runner and the `VPS_HOST`, `VPS_USER`, and `VPS_SSH_KEY` repository secrets. Review its checkout path before using it on another server.
 
 ## Project layout
 
 ```text
-src/app/          Pages and API route handlers for authentication and rooms
-src/lib/          Authentication, API client, Prisma, and Socket.IO helpers
-src/generated/    Prisma client generated locally (ignored by Git)
+src/app/          Landing page, lobby, room UI, and API routes
+src/components/   Name entry, live statistics, and win confetti
+src/lib/          Guest sessions, game rules, transactions, Prisma, and Socket.IO
+src/generated/    Generated Prisma client (ignored by Git)
 prisma/           Database schema and committed migrations
-server.js         Shared HTTP server for Next.js and Socket.IO
-prisma.config.ts  Prisma CLI configuration and environment loading
-compose.yaml      PostgreSQL and VPS web service configuration
-Dockerfile        Production build and startup
+tests/            Game unit tests and isolated browser tests
+server.js         Shared Next.js and Socket.IO server
+compose.yaml      Original PostgreSQL and Caddy/VPS service configuration
+Dockerfile        Production build, migrations, and startup
 ```

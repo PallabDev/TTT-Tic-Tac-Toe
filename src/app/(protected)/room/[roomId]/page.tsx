@@ -1,276 +1,209 @@
 "use client";
 
-import { useEffect, useMemo, useState, useCallback, useRef } from "react";
-import { useRouter, useParams } from "next/navigation";
-import { useAuth } from "@/lib/auth-context";
-import { api, type Room } from "@/lib/api";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useParams } from "next/navigation";
+import { ArrowLeft, Check, CircleAlert, Copy, Link2, LoaderCircle, RotateCcw, Trophy, Wifi, WifiOff } from "lucide-react";
+import { useGuest } from "@/lib/guest-context";
+import { api, RequestError, type Room } from "@/lib/api";
 import { getSocket } from "@/lib/socket-client";
-
-const ROOM_KEY = "ttt_room_id";
+import { getWinningLine } from "@/lib/game";
+import { RoomEntry } from "@/components/room-entry";
+import { WinConfetti } from "@/components/win-confetti";
+import { ArenaHeader } from "@/components/arena-shell";
+import { GameMark } from "@/components/game-mark";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function RoomPage() {
   const { roomId } = useParams<{ roomId: string }>();
-  const { user, loading: authLoading } = useAuth();
-  const router = useRouter();
+  const { player, loading } = useGuest();
   const [room, setRoom] = useState<Room | null>(null);
+  const [checked, setChecked] = useState(false);
   const [error, setError] = useState("");
-  const [isMoving, setIsMoving] = useState(false);
-  const [isRestarting, setIsRestarting] = useState(false);
-  const lastUpdateRef = useRef<string>("");
+  const [busy, setBusy] = useState<"move" | "replay" | null>(null);
+  const [live, setLive] = useState(false);
+  const [copied, setCopied] = useState("");
+  const roomRef = useRef<Room | null>(null);
+  const actionPending = useRef(false);
 
-  const fetchRoom = useCallback(async () => {
-    try {
-      const res = await api.rooms.get(roomId);
-      const newRoom = res.data.room;
-      if (newRoom.updatedAt !== lastUpdateRef.current) {
-        lastUpdateRef.current = newRoom.updatedAt;
-        setRoom(newRoom);
-        setError("");
-        localStorage.setItem(ROOM_KEY, roomId);
+  const receiveRoom = useCallback((next: Room) => {
+    if (roomRef.current?.roomId === next.roomId && next.version < roomRef.current.version) return;
+    roomRef.current = next;
+    setRoom(next);
+    setError("");
+    localStorage.setItem("ttt_room_id", next.roomId);
+  }, []);
+
+  const refresh = useCallback(() => api.rooms.get(roomId)
+    .then((response) => receiveRoom(response.data.room))
+    .catch((failure: unknown) => {
+      if (!(failure instanceof RequestError && [401, 403].includes(failure.status))) {
+        setError(failure instanceof Error ? failure.message : "Could not load this room. Please refresh.");
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to fetch room");
-    }
-  }, [roomId]);
+    }).finally(() => setChecked(true)), [roomId, receiveRoom]);
 
+  useEffect(() => { if (!loading && player) void refresh(); }, [loading, player, refresh]);
+  const joinedRoom = room?.roomId;
   useEffect(() => {
-    // Initial fetch
-    fetchRoom();
-
+    if (!joinedRoom) return;
+    let active = true;
     const socket = getSocket();
-    if (!socket) return;
-
-    if (!socket.connected) {
-      socket.connect();
-    }
-
-    // Join room
-    socket.emit("join-room", roomId);
-
-    // Bind updates
-    socket.on("room-updated", (data: { room: Room }) => {
-      setRoom(data.room);
-      lastUpdateRef.current = data.room.updatedAt;
-    });
-
-    return () => {
-      socket.emit("leave-room", roomId);
-      socket.off("room-updated");
+    const subscribe = () => {
+      socket?.timeout(5000).emit("join-room", joinedRoom, (failure: Error | null, result: { ok: boolean }) => {
+        if (!active) return;
+        setLive(!failure && !!result?.ok);
+        if (!failure && result?.ok) void refresh();
+      });
     };
-  }, [roomId, fetchRoom]);
-
-  const myPlayer = useMemo(
-    () => room?.players.find((p) => p.userId === user?.id),
-    [room, user]
-  );
+    const disconnected = () => setLive(false);
+    const updated = ({ room: next }: { room: Room }) => { if (next.roomId === joinedRoom) receiveRoom(next); };
+    socket?.on("connect", subscribe);
+    socket?.on("disconnect", disconnected);
+    socket?.on("room-updated", updated);
+    if (socket?.connected) subscribe();
+    const timer = setInterval(refresh, 5000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      socket?.emit("leave-room", joinedRoom);
+      socket?.off("connect", subscribe);
+      socket?.off("disconnect", disconnected);
+      socket?.off("room-updated", updated);
+    };
+  }, [joinedRoom, receiveRoom, refresh]);
 
   useEffect(() => {
-    if (!authLoading && !user) {
-      router.replace("/login");
-    }
-  }, [user, authLoading, router]);
+    if (!copied) return;
+    const timeout = setTimeout(() => setCopied(""), 2500);
+    return () => clearTimeout(timeout);
+  }, [copied]);
 
-  if (authLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-5 bg-neutral-primary-soft">
-        <p className="text-sm text-body-subtle">Checking authentication...</p>
-      </div>
-    );
+  async function copyInvite(kind: "code" | "link") {
+    try {
+      await navigator.clipboard.writeText(kind === "code" ? roomId : `${window.location.origin}/room/${roomId}`);
+      setCopied(kind);
+    } catch { setError("Could not copy automatically. Select the room code or copy this page’s address instead."); }
+  }
+  async function makeMove(cellIndex: number) {
+    if (!room || actionPending.current) return;
+    actionPending.current = true;
+    setBusy("move");
+    setError("");
+    try { receiveRoom((await api.rooms.move(roomId, cellIndex, room.version)).data.room); }
+    catch (failure) { await refresh(); setError(failure instanceof Error ? failure.message : "Move failed. Please try again."); }
+    finally { actionPending.current = false; setBusy(null); }
+  }
+  async function replay() {
+    if (!room || actionPending.current) return;
+    actionPending.current = true;
+    setBusy("replay");
+    setError("");
+    try { receiveRoom((await api.rooms.restart(roomId, room.version)).data.room); }
+    catch (failure) { await refresh(); setError(failure instanceof Error ? failure.message : "Could not restart. Please try again."); }
+    finally { actionPending.current = false; setBusy(null); }
   }
 
-  if (!user) return null;
+  if (loading || (player && !checked && !room)) return (
+    <div className="arena-page"><ArenaHeader compact /><main id="main-content" className="arena-container loading-shell" role="status" aria-label="Getting your room ready">
+      <div className="w-full max-w-[480px] grid gap-5"><Skeleton className="h-8 w-48" /><Skeleton className="h-16 w-full" /><Skeleton className="aspect-square w-full rounded-2xl" /></div>
+    </main></div>
+  );
 
-  const makeMove = async (cellIndex: number) => {
-    if (!room || !myPlayer || isMoving) return;
-    if (room.status !== "playing" || room.turn !== myPlayer.symbol || room.board[cellIndex]) return;
+  if (!room) return (
+    <div className="arena-page"><ArenaHeader compact />
+      <main id="main-content" className="arena-container invite-main"><div className="invite-region">
+        {error && <p role="alert" className="inline-error mb-5">{error}</p>}
+        <RoomEntry inviteCode={roomId} defaultName={player?.name} onEntering={() => setChecked(true)} onJoined={receiveRoom} />
+        <Link href="/lobby" className="previous-room"><ArrowLeft aria-hidden="true" className="size-4" />Back to lobby</Link>
+      </div></main>
+    </div>
+  );
 
-    const previousRoom = room;
-    // Apply optimistic updates immediately to the UI
-    const optimisticBoard = [...room.board];
-    optimisticBoard[cellIndex] = myPlayer.symbol;
-    const nextTurn = room.turn === "X" ? "O" : "X";
-    
-    // Check if there is an optimistic winner to show immediate status changes
-    const lines = [
-      [0, 1, 2], [3, 4, 5], [6, 7, 8], // rows
-      [0, 3, 6], [1, 4, 7], [2, 5, 8], // columns
-      [0, 4, 8], [2, 4, 6]             // diagonals
-    ];
-    let optimisticWinner = null;
-    let optimisticStatus = room.status;
-    for (const [a, b, c] of lines) {
-      if (optimisticBoard[a] && optimisticBoard[a] === optimisticBoard[b] && optimisticBoard[a] === optimisticBoard[c]) {
-        optimisticWinner = optimisticBoard[a];
-        optimisticStatus = "finished";
-        break;
-      }
-    }
-    if (optimisticStatus !== "finished" && optimisticBoard.every((cell) => cell !== "")) {
-      optimisticStatus = "finished";
-      optimisticWinner = "DRAW";
-    }
-
-    const optimisticRoom = {
-      ...room,
-      board: optimisticBoard,
-      turn: nextTurn,
-      status: optimisticStatus,
-      winner: optimisticWinner,
-    };
-
-    setRoom(optimisticRoom);
-    setIsMoving(true);
-    setError("");
-    try {
-      const res = await api.rooms.move(roomId, cellIndex);
-      setRoom(res.data.room);
-      lastUpdateRef.current = res.data.room.updatedAt;
-    } catch (err) {
-      // Revert to previous room state on network error
-      setRoom(previousRoom);
-      setError(err instanceof Error ? err.message : "Move failed");
-    } finally {
-      setIsMoving(false);
-    }
-  };
-
-  const joinRoom = async () => {
-    try {
-      const res = await api.rooms.join(roomId);
-      setRoom(res.data.room);
-      lastUpdateRef.current = res.data.room.updatedAt;
-      setError("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to join");
-    }
-  };
-
-  const restartGame = async () => {
-    setIsRestarting(true);
-    setError("");
-    try {
-      const res = await api.rooms.restart(roomId);
-      setRoom(res.data.room);
-      lastUpdateRef.current = res.data.room.updatedAt;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Restart failed");
-    } finally {
-      setIsRestarting(false);
-    }
-  };
-
-  const leaveToLobby = () => {
-    localStorage.removeItem(ROOM_KEY);
-    router.push("/lobby");
-  };
+  const me = room.players.find((seat) => seat.userId === player?.id);
+  const winner = room.players.find((seat) => seat.symbol === room.winner);
+  const nextPlayer = room.players.find((seat) => seat.symbol === room.turn);
+  const winningLine = room.status === "finished" ? getWinningLine(room.board) : null;
+  const myTurn = room.status === "playing" && me?.symbol === room.turn;
+  const status = room.status === "waiting" ? "Waiting for your friend…"
+    : room.winner === "DRAW" ? "A draw! Time for a rematch?"
+    : winner ? `${winner.user.name} wins!`
+    : myTurn ? "Your move" : `${nextPlayer?.user.name ?? room.turn}’s turn`;
+  const coordinate = (index: number) => 15.6667 + index * 34.3333;
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-5 bg-neutral-primary-soft">
-      <div className="w-full max-w-[420px] sketch-card bg-neutral-primary-medium fade-in">
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="text-3xl font-hand font-normal text-heading">Room {roomId}</h2>
-          <button
-            type="button"
-            className="sketch-button sketch-button-secondary text-xs px-4 py-1.5"
-            onClick={leaveToLobby}
-          >
-            Back
-          </button>
+    <div className="arena-page">
+      <ArenaHeader compact />
+      {winner && <WinConfetti key={`${room.id}-${room.completedRounds}`} />}
+      <main id="main-content" className="arena-container room-main">
+        <div className="room-heading">
+          <div><p className="eyebrow text-primary mb-2">The arena is yours</p><h1>Room <span className="font-mono tracking-tight" translate="no">{roomId}</span></h1></div>
+          <Button asChild variant="outline" className="min-h-11"><Link href="/lobby"><ArrowLeft aria-hidden="true" />Back<span className="hidden sm:inline"> to lobby</span></Link></Button>
         </div>
-
-        {error && <p className="text-danger text-sm font-medium mb-3 text-center">{error}</p>}
-
-        {!room ? (
-          <div className="flex flex-col items-center gap-4 py-8">
-            <p className="text-sm text-body-subtle">Fetching room...</p>
-            <button
-              type="button"
-              onClick={joinRoom}
-              className="sketch-button sketch-button-secondary text-sm py-2 px-6"
-            >
-              Join Room
-            </button>
-          </div>
-        ) : (
-          <>
-            <div className="grid grid-cols-3 gap-2.5 mb-4">
-              <div className="p-2 rounded-xl border-2 border-dashed border-default bg-neutral-primary-soft text-center">
-                <span className="text-[10px] text-body-subtle font-bold uppercase block">Game</span>
-                <strong className="text-xs mt-0.5 block capitalize text-heading">{room.status}</strong>
+        <div className="room-layout">
+          <aside className="room-sidebar" aria-label="Room details">
+            <section>
+              <h2>Meet your match</h2>
+              <div className="room-players grid gap-3">
+                {["X", "O"].map((symbol) => {
+                  const seat = room.players.find((candidate) => candidate.symbol === symbol);
+                  return <div key={symbol} className={`seat-card ${room.status === "playing" && room.turn === symbol ? "is-turn" : ""}`}>
+                    <div className={`seat-symbol ${symbol === "X" ? "text-primary" : "text-player-o"}`}><GameMark symbol={symbol} /><span className="sr-only">Player {symbol}</span></div>
+                    <div className="min-w-0 flex-1"><p className="seat-name">{seat?.user.name ?? "Open seat"}</p><p className="seat-detail">{seat?.userId === player?.id ? "You" : seat ? "Your opponent" : "Invite a friend"}</p></div>
+                    {seat?.userId === player?.id && <Badge variant="outline" className="hidden sm:flex text-primary border-primary/25">You</Badge>}
+                  </div>;
+                })}
               </div>
-              <div className="p-2 rounded-xl border-2 border-dashed border-default bg-neutral-primary-soft text-center">
-                <span className="text-[10px] text-body-subtle font-bold uppercase block">You</span>
-                <strong className="text-xs mt-0.5 block capitalize text-heading">{myPlayer?.symbol || "Spectator"}</strong>
+            </section>
+            <section className="room-code-block" aria-labelledby="invite-title">
+              <div className="flex items-center justify-between gap-3"><h2 id="invite-title" className="!mb-0">Your room code</h2><Link2 aria-hidden="true" className="size-4 text-muted-foreground" /></div>
+              <p className="room-code-value" translate="no">{roomId}</p>
+              <div className="room-share-actions">
+                <Button variant="outline" onClick={() => void copyInvite("link")}>
+                  {copied === "link" ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />}{copied === "link" ? "Link copied!" : "Copy invite link"}
+                </Button>
+                <Button variant="outline" onClick={() => void copyInvite("code")}>
+                  {copied === "code" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}{copied === "code" ? "Code copied!" : "Copy room code"}
+                </Button>
               </div>
-              <div className="p-2 rounded-xl border-2 border-dashed border-default bg-neutral-primary-soft text-center">
-                <span className="text-[10px] text-body-subtle font-bold uppercase block">Sync</span>
-                <strong className="text-xs mt-0.5 block text-brand font-bold uppercase">live</strong>
-              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed mt-4">{room.status === "waiting" ? "Send an invite to fill the second seat. This room is just for the two of you." : "Your invite always brings you back to this room."}</p>
+            </section>
+            <p className="room-tip"><strong>Small grid. Simple rules.</strong><br />X goes first. Take turns and get three in a row, column, or diagonal. A draw is just an invitation to play again.</p>
+          </aside>
+          <section className="room-board-panel" aria-label="Match">
+            <div className="round-meta">
+              <span>{room.players.length}/2 players · Round {room.completedRounds + (room.status === "finished" ? 0 : 1)}</span>
+              <span className={`inline-flex items-center gap-1.5 ${live ? "text-primary" : "text-muted-foreground"}`} role="status">
+                {live ? <Wifi aria-hidden="true" className="size-3.5" /> : <WifiOff aria-hidden="true" className="size-3.5" />}{live ? "Live" : "Reconnecting"}
+              </span>
             </div>
-
-            <div className="flex items-center justify-center min-h-[42px] rounded-xl border-2 border-dashed border-brand bg-brand-softer text-fg-brand-strong font-bold text-sm mb-4">
-              {room.status === "finished"
-                ? room.winner === "DRAW"
-                  ? "Draw game"
-                  : `${room.winner} wins`
-                : room.turn === myPlayer?.symbol
-                ? "Your move"
-                : `${room.turn}'s turn`}
+            <div className={`game-status ${myTurn || winner ? "is-highlight" : ""}`}>
+              <p role="status" aria-live="polite" className="min-w-0 break-words">{status}</p>
+              {winner ? <Trophy aria-hidden="true" className="size-5 shrink-0 text-primary" /> : <Badge variant="outline" className={me?.symbol === "O" ? "text-player-o shrink-0" : "text-primary shrink-0"}>You are {me?.symbol}</Badge>}
             </div>
-
-            <div className="grid grid-cols-3 gap-3 mb-4">
+            <div className="game-board" aria-label="Tic-tac-toe board">
               {room.board.map((cell, index) => {
-                const isMyTurn = myPlayer && room.status === "playing" && room.turn === myPlayer.symbol;
-                const canMakeMove = isMyTurn && !cell && !isMoving;
-                return (
-                  <button
-                    type="button"
-                    key={index}
-                    onClick={() => makeMove(index)}
-                    disabled={!canMakeMove}
-                    className={`aspect-square flex items-center justify-center rounded-xl border-2 border-dashed text-4xl font-black transition-all shadow-xs
-                      ${cell === "X" ? "text-brand bg-brand-softer border-brand cell-animate" : ""}
-                      ${cell === "O" ? "text-fg-purple bg-purple-soft border-purple cell-animate" : ""}
-                      ${!cell && canMakeMove
-                        ? "bg-neutral-primary-soft border-brand hover:bg-brand-softer hover:border-brand-strong hover:scale-105 cursor-pointer"
-                        : ""
-                      }
-                      ${!cell && !canMakeMove
-                        ? "bg-neutral-primary-soft border-border-default cursor-not-allowed"
-                        : ""
-                      }
-                    `}
-                    aria-label={`Cell ${index + 1}`}
-                  >
-                    {cell}
-                  </button>
-                );
+                const canMove = myTurn && !cell && !busy;
+                return <button type="button" key={index} disabled={!canMove} onClick={() => void makeMove(index)}
+                  data-mark={cell || undefined} aria-label={`Row ${Math.floor(index / 3) + 1}, column ${index % 3 + 1}: ${cell || "empty"}`}
+                  className={`game-cell ${canMove ? "game-cell-playable" : ""} ${winningLine?.some((cellIndex) => cellIndex === index) ? "winning-cell" : ""}`}>
+                  {cell && <><GameMark symbol={cell} className="cell-animate" /><span className="sr-only">{cell}</span></>}
+                </button>;
               })}
+              {winningLine && <svg className={`winning-line ${room.winner === "O" ? "text-player-o" : "text-primary"}`} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" data-testid="winning-line">
+                <line x1={coordinate(winningLine[0] % 3)} y1={coordinate(Math.floor(winningLine[0] / 3))}
+                  x2={coordinate(winningLine[2] % 3)} y2={coordinate(Math.floor(winningLine[2] / 3))} pathLength="1" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              </svg>}
             </div>
-
-            {room.players.length < 2 && (
-              <button
-                type="button"
-                onClick={joinRoom}
-                className="sketch-button sketch-button-secondary w-full py-3 mb-2"
-              >
-                Join as Player O
-              </button>
-            )}
-
-            {room.status === "finished" && myPlayer && (
-              <button
-                type="button"
-                onClick={restartGame}
-                disabled={isRestarting}
-                className="sketch-button w-full py-3 pulse-glow"
-              >
-                {isRestarting ? "Restarting..." : "Replay"}
-              </button>
-            )}
-          </>
-        )}
-      </div>
+            {room.status === "finished" ? <Button disabled={!!busy} className="replay-button" onClick={() => void replay()}>
+              {busy === "replay" ? <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" /> : <RotateCcw aria-hidden="true" />}{busy === "replay" ? "Starting…" : "Play again"}
+            </Button> : <p className="board-hint">{room.status === "waiting" ? "The game starts when your friend joins." : "Three in a row. Bragging rights included."}</p>}
+            {error && <p role="alert" aria-live="polite" className="inline-error mt-5"><CircleAlert aria-hidden="true" className="size-4 shrink-0 mt-0.5" />{error}</p>}
+          </section>
+        </div>
+        <p className="sr-only" role="status" aria-live="polite">{copied ? `${copied === "link" ? "Invite link" : "Room code"} copied to clipboard.` : ""}</p>
+      </main>
     </div>
   );
 }

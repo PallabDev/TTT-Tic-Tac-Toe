@@ -1,0 +1,45 @@
+{
+  "product": "T3 Arena",
+  "authority": "User-authorized replacement of the UI; preserve all guest/session/game/database contracts.",
+  "target": {
+    "path": "target.png",
+    "width": 1536,
+    "height": 1024,
+    "tool": "built-in imagegen",
+    "state": "Landing page, activity placeholders"
+  },
+  "direction": {
+    "palette": "Graphite background, chartreuse primary actions and X, lavender semantic O, high contrast neutral type",
+    "typography": "Locally served Geist Variable",
+    "layout": "Split landing hero with board preview; divided stats; three true game steps. Split lobby. Board and player/invite sidebar in a room.",
+    "motion": "Finite spotlight entrance; Kobra-inspired spring digits; bounded game mark entrance; win line and confetti; honor reduced motion."
+  },
+  "references": [
+    {
+      "url": "https://kobra.systems/components/input-otp",
+      "adopted": "Installed actual registry component; adapted to native OTP paste semantics with lighter spring digits and visible per-slot focus."
+    },
+    {
+      "url": "https://ui.aceternity.com/components/spotlight",
+      "adopted": "Installed actual Spotlight component; finite entrance behind preview; unique SVG filter IDs and decorative semantics."
+    },
+    {
+      "url": "https://ui.shadcn.com/docs/installation/next",
+      "adopted": "Generated and used Button, Card, Input, Label, Tabs, Badge, Tooltip, Skeleton; shared semantic dark tokens."
+    }
+  ],
+  "skills": [
+    "web-design-guidelines",
+    "ui-taste",
+    "ui-ux-pro-max"
+  ],
+  "limitations": [
+    "UI/UX Pro Max Python search could not run because no working Python executable was available; bundled priority and quick-reference guidance applied directly."
+  ],
+  "intentionalDeparturesFromTarget": [
+    "Production activity values come from the real API instead of generated placeholders.",
+    "Form labels and copy describe the actual browser guest session; display names are not limited to one room.",
+    "Responsive layout reflows to one column and keeps the game usable; no screenshot is used as an interactive UI.",
+    "Mobile and lobby/room states extend the same visual language; the generated target only specifies desktop landing."
+  ]
+}

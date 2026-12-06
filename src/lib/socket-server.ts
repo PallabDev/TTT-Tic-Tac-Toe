@@ -1,15 +1,15 @@
-import { Server } from "socket.io";
+import type { Server } from "socket.io";
 
-/**
- * Triggers a real-time event via Socket.io to all clients in a specific room.
- * This helper uses the global Socket.io instance initialized in server.js.
- */
-export const triggerSocketEvent = (roomId: string, eventName: string, data: any) => {
-  const io = (global as any).io as Server | undefined;
-  if (io) {
-    io.to(`room-${roomId}`).emit(eventName, data);
-    console.log(`[Socket] Broadcasted '${eventName}' to room-${roomId}`);
-  } else {
-    console.warn("[Socket] Socket.io server instance (global.io) is not initialized.");
-  }
-};
+export function getSocketServer(): Server | undefined {
+  return (globalThis as typeof globalThis & { io?: Server }).io;
+}
+
+export function getActivePlayerCount() {
+  const sockets = getSocketServer()?.sockets.sockets.values();
+  if (!sockets) return 0;
+  return new Set(Array.from(sockets).map((socket) => socket.data.playerId).filter(Boolean)).size;
+}
+
+export function triggerSocketEvent(roomId: string, eventName: string, data: unknown) {
+  getSocketServer()?.to(`room-${roomId}`).emit(eventName, data);
+}

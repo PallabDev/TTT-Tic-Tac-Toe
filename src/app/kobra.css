@@ -1,0 +1,7 @@
+.otp-container { position: relative; display: flex; width: 100%; direction: ltr; }
+.otp-group { display: flex; gap: 8px; width: 100%; }
+.otp-slot { position: relative; display: grid; place-items: center; flex: 1; min-width: 0; height: 52px; border: 1px solid var(--input); border-radius: 10px; background: var(--background); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.otp-slot[data-active="true"] { outline: 2px solid var(--primary); outline-offset: 2px; border-color: var(--primary); }
+.otp-digit { position: absolute; inset: 0; display: grid; place-items: center; }
+.otp-container:has(input:disabled) { opacity: 0.5; }
+.otp-container:has(input[aria-invalid="true"]) .otp-slot { border-color: var(--destructive); }

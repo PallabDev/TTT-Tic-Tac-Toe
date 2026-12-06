@@ -1,0 +1,469 @@
+{
+  "schemaVersion": "uizze.visual-evidence.v1",
+  "scope": "T3 Arena landing, lobby, match and responsive interaction redesign. Desktop target composition compared at its actual dimensions; no pixel-perfect fidelity or physical-device performance claim.",
+  "platform": "web",
+  "sources": [
+    {
+      "path": "../../src/app/(auth)/login/page.tsx",
+      "sha256": "1a9cd5824c0fbc5961397dd9b75049346612b93fbe97a6458bfd2d80f739b860"
+    },
+    {
+      "path": "../../src/app/(protected)/lobby/page.tsx",
+      "sha256": "ed75b5b28ebc2d55460eef062e175a9fd3b9007db31d3e3082323d56d465f8b7"
+    },
+    {
+      "path": "../../src/app/(protected)/room/[roomId]/page.tsx",
+      "sha256": "423a71d81605e5dbf7f0c7bdebd16ecdd0531c9bf284f70b16e71223118f4260"
+    },
+    {
+      "path": "../../src/app/api/players/route.ts",
+      "sha256": "ec7e9b5b29363110bc278b68d77edbb7c11306ae5a6f584d288963cc120a7bef"
+    },
+    {
+      "path": "../../src/app/api/rooms/route.ts",
+      "sha256": "8c6c08324d6a50552cdf32429f60623bb19976d7494bb4078317eb0e23155bd9"
+    },
+    {
+      "path": "../../src/app/api/rooms/[roomId]/join/route.ts",
+      "sha256": "031fd424b81dd078877ca0d396fe6dd97d33d913c0057aea6ee88d378131e27b"
+    },
+    {
+      "path": "../../src/app/api/rooms/[roomId]/move/route.ts",
+      "sha256": "4d4d8bd5e83a36414f4b3fac718f3667be94899c70016a560627863052d428f4"
+    },
+    {
+      "path": "../../src/app/api/rooms/[roomId]/restart/route.ts",
+      "sha256": "98ce7a60b0f0822a4b07bb4f2341a8feab5444e7e4529e800416a6fbd112685d"
+    },
+    {
+      "path": "../../src/app/api/rooms/[roomId]/route.ts",
+      "sha256": "f9985bcb92a615afbe28a3bf633130e99606ef0fe27479714cbc8d944ddc31ca"
+    },
+    {
+      "path": "../../src/app/api/stats/route.ts",
+      "sha256": "7e395fca8de6c52cbda4c6f117a7bd898886c03456a6cedf87b60b2695f87588"
+    },
+    {
+      "path": "../../src/app/globals.css",
+      "sha256": "8e40f3353014735e8f4e8ee537a18b67b78dc421148387e60f826b56b6a266a9"
+    },
+    {
+      "path": "../../src/app/kobra.css",
+      "sha256": "e7bcd0823c7c3a7a1dafa77c250ebe899aadea4700d24eb14da7d05b9f922716"
+    },
+    {
+      "path": "../../src/app/layout.tsx",
+      "sha256": "1d9313fe9ae3f7a565bbd9d54b4b24be45954f4de549697302f53b375ffe3a3b"
+    },
+    {
+      "path": "../../src/app/page.tsx",
+      "sha256": "71e2c099779fe9d7e9b2622c668abd8a600a99b9af5f4fead53eaaaeba66e8c7"
+    },
+    {
+      "path": "../../src/components/arena-shell.tsx",
+      "sha256": "c7919046aa63b7a3fe85f14179b7c236a09717bdd2a878e0451c1d0244523ffe"
+    },
+    {
+      "path": "../../src/components/board-preview.tsx",
+      "sha256": "08887798cbe3d506ceb2876de97c0c4431aced402253d9c5e1f13ce6dc8ccfe0"
+    },
+    {
+      "path": "../../src/components/game-mark.tsx",
+      "sha256": "b37984173974a0ff9a9f047a7683c374fb4513c4785f9fa432cff50dcfbf50de"
+    },
+    {
+      "path": "../../src/components/live-stats.tsx",
+      "sha256": "da528e8af542270b7dfa3dda5d36b4cbc550f137f8b0e5ad56d06b31d150d7bc"
+    },
+    {
+      "path": "../../src/components/room-entry.tsx",
+      "sha256": "0af30528d4c5a76a7c8f620963b7c52159cd4ab2478a65da6682d79af324ff90"
+    },
+    {
+      "path": "../../src/components/ui/badge.tsx",
+      "sha256": "0311bb21a5dc8c1e3d70ffc35cccc375c90e2f08bb0f0dd943dad72c19ed45ff"
+    },
+    {
+      "path": "../../src/components/ui/button.tsx",
+      "sha256": "6d325d0c6de9e8d0b734f60eb1527b68fdfa623e26bd001eea4e9593975e3e67"
+    },
+    {
+      "path": "../../src/components/ui/card.tsx",
+      "sha256": "39480d5b63e46554f1cfcedaa91052c848bda5c45d7a5dda80fe91e7be604fb0"
+    },
+    {
+      "path": "../../src/components/ui/input-otp.tsx",
+      "sha256": "b291362b24b5f291cf7577e0adbe05c45fe8ebba8c3024026db39a68bcb927dd"
+    },
+    {
+      "path": "../../src/components/ui/input.tsx",
+      "sha256": "7bfd0eff6c53a38c99184394a09f55e7a86c725de12d6a300fa46b3765114091"
+    },
+    {
+      "path": "../../src/components/ui/label.tsx",
+      "sha256": "db5dfcd98a78c5b7c3c01e0bb7726a3adbf0470f4d552e777ccf4751b51e6a56"
+    },
+    {
+      "path": "../../src/components/ui/separator.tsx",
+      "sha256": "f9ec8dde26a5c3f2af1c48a0c588c164e350567cddc5c4070cf5ba780e984f26"
+    },
+    {
+      "path": "../../src/components/ui/skeleton.tsx",
+      "sha256": "ba48dd5be5a6a1378bd4e011028654b5bf419f1e7d20ee4b9f8330c1264e7239"
+    },
+    {
+      "path": "../../src/components/ui/spotlight.tsx",
+      "sha256": "2f4dd8b6325e26d5642e51b844d724f4e96eb8146fe275808bfe7f7242510a9c"
+    },
+    {
+      "path": "../../src/components/ui/tabs.tsx",
+      "sha256": "89f56ef1094f2576b567b72c9d005db193fd273199ff64b1215becbd709cccce"
+    },
+    {
+      "path": "../../src/components/ui/tooltip.tsx",
+      "sha256": "345bc589a285ece3622bf18f4c842107836cf6fc8a9055b0a604db0cf6c83551"
+    },
+    {
+      "path": "../../src/components/win-confetti.tsx",
+      "sha256": "fe9f30e4e266b9dbcb4d7045b3876527b1735afebdc5807e9ec9b63826f660f0"
+    },
+    {
+      "path": "../../src/lib/api.ts",
+      "sha256": "86056ba677bb77430b98b0bfe7f215ef184cabd0464a0983ecbbc59c3ae8a19e"
+    },
+    {
+      "path": "../../src/lib/errors.ts",
+      "sha256": "b74b8dae0dc638d64b25dc03d3067da878af3a71eba10c74edae0b7a83adbe2c"
+    },
+    {
+      "path": "../../src/lib/game.ts",
+      "sha256": "8cfec1f93ef81a5bd409a09ef731b1187bb7a3e5da9635fcf5b00ab96badea26"
+    },
+    {
+      "path": "../../src/lib/guest-context.tsx",
+      "sha256": "f8cdbc7cb79e7b445a3ce70d8380eabb761071e2421bb541d13d1780a7446178"
+    },
+    {
+      "path": "../../src/lib/prisma.ts",
+      "sha256": "3f30016369ef914214f97e04e842576133d5f6856e285e4b3555bc5345369a77"
+    },
+    {
+      "path": "../../src/lib/rooms.ts",
+      "sha256": "f92a7ca805f9d3df7711e93ff3e629946cf2b60eaf0803b66c7d6f5aa38d0fc8"
+    },
+    {
+      "path": "../../src/lib/session.ts",
+      "sha256": "2dc5232be134ec8193bd3d82bc3a648155bd1ebdb914ace333ccd6f865701909"
+    },
+    {
+      "path": "../../src/lib/socket-client.ts",
+      "sha256": "a24420fa8537d5f314c314ceecf76d42f18972315373a899b8d6da8e3379a9f8"
+    },
+    {
+      "path": "../../src/lib/socket-server.ts",
+      "sha256": "759e9a74cf2f46eaf9dadecb031e77195fc84c23926a9c006d8dbd99e9e50e6a"
+    },
+    {
+      "path": "../../src/lib/utils.ts",
+      "sha256": "d1f1e0d62cb8d8d1e04c26e14de842d8a151f75812d81b046c65b5d1fe8e4b27"
+    },
+    {
+      "path": "../../server.js",
+      "sha256": "fd7d948187fe161ebfab3e8e1fc6e4ad0560d01862e59750a2300cc0f7c16d35"
+    },
+    {
+      "path": "../../package.json",
+      "sha256": "b98d5c72fbe07833c68591e547db650aa57ac87e339d879f303a91cda54decf7"
+    },
+    {
+      "path": "../../package-lock.json",
+      "sha256": "b577804172291e3231cc6b7c20768c1698ff490725bb5619db7a64c8ff96b94e"
+    },
+    {
+      "path": "../../components.json",
+      "sha256": "c09736d4ef76e120b31c2fd0ae1b68f3424e4f1dfcf7e3fa452f001f7d89e8c0"
+    },
+    {
+      "path": "../../prisma/schema.prisma",
+      "sha256": "9c1f30f2e2fd827ce6cbc25e33b728d3995e70842666862e14856d3fee7f9e3d"
+    },
+    {
+      "path": "design.json",
+      "sha256": "03132b37e05c406edbbba77c500fde274a5993412e84001daf99d5fe402d4209"
+    },
+    {
+      "path": "../../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2",
+      "sha256": "19f9c92546aa300c312235e3125af1b81394d8db9a4bc4a425cd5b641d2d54e1"
+    }
+  ],
+  "comparison": "target",
+  "target": {
+    "path": "target.png",
+    "kind": "image",
+    "sha256": "9993b1c6f73ded2ac1843134c7cd5afd3d8e7f344a50983c900c729c4a361702",
+    "width": 1536,
+    "height": 1024
+  },
+  "requiredChecks": [
+    {
+      "id": "landing-desktop",
+      "kind": "visual"
+    },
+    {
+      "id": "landing-mobile",
+      "kind": "visual"
+    },
+    {
+      "id": "lobby-desktop",
+      "kind": "visual"
+    },
+    {
+      "id": "form-recovery",
+      "kind": "interaction"
+    },
+    {
+      "id": "room-desktop",
+      "kind": "interaction"
+    },
+    {
+      "id": "room-mobile",
+      "kind": "interaction"
+    },
+    {
+      "id": "room-landscape",
+      "kind": "visual"
+    },
+    {
+      "id": "reduced-motion",
+      "kind": "interaction"
+    },
+    {
+      "id": "win-replay",
+      "kind": "interaction"
+    }
+  ],
+  "checks": [
+    {
+      "id": "landing-desktop",
+      "status": "pass",
+      "state": "Landing page with real isolated-test activity",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium via Playwright, isolated PGlite database",
+        "width": 1536,
+        "height": 1024
+      },
+      "observed": "Compared with the 1536×1024 target: split headline/board composition, chartreuse actions, lavender O, divided stats and numbered steps retained. Real Geist typography, truthful live data and square cells are used; this is not a pixel-perfect claim.",
+      "artifacts": [
+        {
+          "path": "evidence/landing-desktop.png",
+          "kind": "image",
+          "sha256": "cc2d4472b1fa96dcc3335e068381a38aa9e3a9eb03691f30aa575b24e5ab53b9"
+        }
+      ]
+    },
+    {
+      "id": "landing-mobile",
+      "status": "pass",
+      "state": "Phone landing page, full-page capture",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium via Playwright, isolated PGlite database",
+        "width": 375,
+        "height": 812
+      },
+      "observed": "Hero, two actions, preview, statistics, steps and footer reflow into one column. Narrow header contains only the brand and join navigation. No horizontal overflow.",
+      "artifacts": [
+        {
+          "path": "evidence/landing-mobile.png",
+          "kind": "image",
+          "sha256": "21e27317ecbeb9d6d2805bccfa65051b6481ab2f57344b7c4b1e24cf84cca793"
+        }
+      ]
+    },
+    {
+      "id": "lobby-desktop",
+      "status": "pass",
+      "state": "Guest name and six-digit invite code entered",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium via Playwright, isolated PGlite database",
+        "width": 1536,
+        "height": 1024
+      },
+      "observed": "The lobby extends the target palette and typography with a split introduction/form layout, readable name field, separate create/join tabs and a focused segmented code input.",
+      "artifacts": [
+        {
+          "path": "evidence/lobby-desktop.png",
+          "kind": "image",
+          "sha256": "0525cd5bde657e42a0c6f5262d2237439c4d27ff649b3f042c6b4cc5053ca80f"
+        }
+      ]
+    },
+    {
+      "id": "form-recovery",
+      "status": "pass",
+      "state": "Empty-name error, correction, empty-code error and corrected code",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium via Playwright, isolated PGlite database",
+        "width": 375,
+        "height": 812
+      },
+      "observed": "Invalid fields receive focus, aria-invalid and linked inline messages. Correcting each input clears its invalid state and error. Entered name/code survive keyboard tab changes.",
+      "steps": [
+        "Open /lobby?mode=join.",
+        "Submit an empty name and verify focus, aria-invalid and the inline error.",
+        "Type Alex; verify the name error clears.",
+        "Submit an empty code; verify code focus and invalid state.",
+        "Enter an actual room code; verify error recovery and six displayed slots."
+      ],
+      "artifacts": [
+        {
+          "path": "evidence/form-error-mobile.png",
+          "kind": "image",
+          "sha256": "8728ba60505bebbe9a3880abbff253977457b7cd96d773aea0767fe233e3a9fc"
+        },
+        {
+          "path": "evidence/lobby-mobile.png",
+          "kind": "image",
+          "sha256": "3e82d4e1ceec9e0c2e95f94d35c17e0cd7e49dc26797a45379cbb7cbe189417d"
+        },
+        {
+          "path": "evidence/video/page@d43d0545207304e2155b883783b23632.webm",
+          "kind": "video",
+          "sha256": "c3aa34c85d8323545a7f85d625751ea0913c4f86c317df629538c5f7bc6830c4"
+        }
+      ]
+    },
+    {
+      "id": "room-desktop",
+      "status": "pass",
+      "state": "Two anonymous named guests in a live room",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium via Playwright, isolated PGlite database",
+        "width": 1536,
+        "height": 1024
+      },
+      "observed": "Board is the main work area; player seats, current turn and copy controls stay distinct. The name-only join succeeds and the live connection is visible.",
+      "steps": [
+        "Create a room in an independent API guest session.",
+        "Enter another display name and join using its code.",
+        "Verify the room URL, both seats and the live status."
+      ],
+      "artifacts": [
+        {
+          "path": "evidence/room-desktop.png",
+          "kind": "image",
+          "sha256": "27295a126d63381a8af2730e7778454b1379db8fbe3b75e5ed8828d4d1ca23c6"
+        }
+      ]
+    },
+    {
+      "id": "room-mobile",
+      "status": "pass",
+      "state": "Phone live game and copied invite confirmation",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium via Playwright, isolated PGlite database",
+        "width": 375,
+        "height": 812
+      },
+      "observed": "The board remains square and usable on a phone; player cards, code and copy controls reflow below. Clipboard contains the correct room link and the button confirms success. No horizontal overflow.",
+      "steps": [
+        "Copy the actual invite link.",
+        "Read the browser clipboard and compare the exact URL.",
+        "Resize to 375×812 and inspect the full-page capture."
+      ],
+      "artifacts": [
+        {
+          "path": "evidence/room-mobile.png",
+          "kind": "image",
+          "sha256": "9b3ba650f2ac75768c54ee961dabde931ac53ae35f0e5d70e66a479cccca5739"
+        }
+      ]
+    },
+    {
+      "id": "room-landscape",
+      "status": "pass",
+      "state": "Landscape live game, full-page capture",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium via Playwright, isolated PGlite database",
+        "width": 812,
+        "height": 375
+      },
+      "observed": "Room sidebar and board fit the landscape width without horizontal scrolling; the page remains vertically scrollable.",
+      "artifacts": [
+        {
+          "path": "evidence/room-landscape.png",
+          "kind": "image",
+          "sha256": "e623af2333d823891d77229dba1a0b58afc8809d039eafdc37975a539c7a90a6"
+        }
+      ]
+    },
+    {
+      "id": "reduced-motion",
+      "status": "pass",
+      "state": "Phone landing with reduced-motion preference",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium via Playwright, isolated PGlite database",
+        "width": 375,
+        "height": 812
+      },
+      "observed": "Reduced-motion CSS shortens the spotlight animation to 0.01ms. The page stays visible; the name is retained when navigating back to the join tab.",
+      "steps": [
+        "Emulate prefers-reduced-motion: reduce.",
+        "Navigate to the landing page.",
+        "Assert computed spotlight animation duration and theme colors.",
+        "Navigate to Join a room and verify the saved guest name."
+      ],
+      "artifacts": [
+        {
+          "path": "evidence/reduced-motion-mobile.png",
+          "kind": "image",
+          "sha256": "4631bbff6a15ff75c90a09e72f183d7e3b7cc425801cb70ab7e116715b53c7e8"
+        }
+      ]
+    },
+    {
+      "id": "win-replay",
+      "status": "pass",
+      "state": "Confirmed X win, confetti, replay and draw",
+      "environment": {
+        "kind": "browser",
+        "name": "Chromium via Playwright, isolated PGlite database",
+        "width": 1280,
+        "height": 720
+      },
+      "observed": "Both players receive the win; the line crosses the winning three SVG marks and confetti appears. Replaying clears the line/effect; a later draw shows no win effect and increments persisted round statistics.",
+      "steps": [
+        "Join via a code using a second browser identity.",
+        "Play X across the first row and verify both clients, winning cells and confetti opacity.",
+        "Replay from the other client and verify the cleared board.",
+        "Play a draw, verify no winning line/confetti, and verify live round counts."
+      ],
+      "artifacts": [
+        {
+          "path": "evidence/winning-room.png",
+          "kind": "image",
+          "sha256": "87b91a6de52423d319ecfcfd1f41fe85bb960ab8845ca17aadabdf5cf5ad8908"
+        },
+        {
+          "path": "evidence/draw-mobile.png",
+          "kind": "image",
+          "sha256": "d403aeeb74ab00661cb6296d7ee9e05991a76fdbf42b5292c38aa9884b912a66"
+        }
+      ]
+    }
+  ],
+  "unresolved": [],
+  "notes": [
+    "All names, codes and counts in browser captures are fixtures from an isolated temporary database, not production measurements.",
+    "Covers Chromium desktop, phone viewport and landscape emulation, not physical devices or other browser engines.",
+    "UI/UX Pro Max's Python search could not run; its bundled design/accessibility guidance was applied.",
+    "The interaction video records the exercised flow; stills and browser assertions verify the declared interaction checks. No recording-based frame-rate claim is made."
+  ]
+}
