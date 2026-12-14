@@ -552,6 +552,26 @@ export default function Arcade({ kind }: { kind?: Kind }) {
               {r.winner !== null && (host ? <button className="play" onClick={() => send("begin")}>Play again</button> : <p>The host can start a rematch.</p>)}
             </div>
           </section>
+        ) : room.kind === "uno" ? (
+          <section className="uno-scene">
+            <div className="uno-scene-header">
+              <div><h1>UNO</h1><h2 aria-live="polite">{connected ? result : "Reconnecting…"}</h2></div>
+              {controls}
+            </div>
+            <div className={`uno-players count-${room.seats.length}`} aria-label="Players">
+              {room.seats.map((seat, i) => {
+                const active = r.winner === null && r.turn === i;
+                return (
+                  <div key={i} className={`uno-player relative-seat-${(i - room.me + room.seats.length) % room.seats.length}${active ? " current" : ""}${i === room.me ? " you" : ""}`} aria-current={active ? "true" : undefined}>
+                    <span className="uno-avatar" aria-hidden>{seat.bot ? <IconRobot /> : <IconUserCircle />}</span>
+                    <span className="uno-player-info"><strong title={seat.name}>{seat.name}{i === room.me ? " · You" : ""}</strong><small>{r.counts?.[i]} cards{!seat.bot && !seat.online ? " · Away" : ""}</small></span>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="stage uno-stage"><Board r={r} me={room.me} move={(action) => send("move", action)} /></div>
+            {r.winner !== null && <div className="uno-result">{host ? <button className="play" onClick={() => send("begin")}>Play again</button> : <p>The host can start a rematch.</p>}</div>}
+          </section>
         ) : room.kind === "chess" ? (
           <section className="ludo-match chess-match">
             <div className="ludo-header">
