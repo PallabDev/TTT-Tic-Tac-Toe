@@ -1742,7 +1742,7 @@ body:has(.playing) {
   overflow: hidden;
   border: 1px solid #ffffff38;
   border-radius: 24px;
-  background: #1385ac url('/boards/uno-table.png') center / cover no-repeat;
+  background: #1385ac url('/boards/uno-table.webp') center / cover no-repeat;
   box-shadow: inset 0 0 70px #063c4970, 0 14px 50px #0008;
 }
 .uno-scene-header {
