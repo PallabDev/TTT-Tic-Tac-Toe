@@ -1,5 +1,11 @@
 @import "tailwindcss";
 @import "./kobra.css";
+@import "./dice-rolls/one.css";
+@import "./dice-rolls/two.css";
+@import "./dice-rolls/three.css";
+@import "./dice-rolls/four.css";
+@import "./dice-rolls/five.css";
+@import "./dice-rolls/six.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -1505,24 +1511,12 @@ body:has(.playing) {
   transform: rotateY(-180deg);
 }
 .cube.rolling {
-  animation: tumble 1600ms ease-in-out both;
-}
-.target-1 { --end-x: 720deg; --end-z: -720deg; }
-.target-2 { --end-y: -450deg; --end-z: -1440deg; }
-.target-3 { --end-x: -810deg; --end-z: -1080deg; }
-.target-4 { --end-x: 450deg; --end-z: -720deg; }
-.target-5 { --end-y: 810deg; --end-z: 720deg; }
-.target-6 { --end-y: -900deg; --end-z: 1080deg; }
-@keyframes tumble {
-  0% {
-    transform: rotateX(var(--start-x, 0deg)) rotateY(var(--start-y, 0deg)) rotateZ(0deg);
-  }
-  100% {
-    transform: rotateX(var(--end-x, 0deg)) rotateY(var(--end-y, 0deg)) rotateZ(var(--end-z, 0deg));
-  }
+  animation-duration: 1600ms;
+  animation-timing-function: ease-in-out;
+  animation-fill-mode: both;
 }
 @media (prefers-reduced-motion: reduce) {
-  .cube.rolling {
+  .cube.rolling[class*="target-"] {
     animation: none;
   }
 }
