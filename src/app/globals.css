@@ -860,6 +860,29 @@ h3,
   background-color: var(--surface);
 }
 
+.pawn-group {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.pawn-group.multiple {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pawn-group.multiple .pawn {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+}
+.pawn-group.multiple .pawn svg {
+  width: 100%;
+  height: auto;
+  max-height: 90%;
+}
 .pawn {
   position: absolute;
   width: 100%;
@@ -869,6 +892,7 @@ h3,
   z-index: 1;
   filter: drop-shadow(0 0.22cqw 0.17cqw #0008);
   color: var(--tone);
+  pointer-events: auto;
 }
 .pawn.in-yard {
   width: 140%;

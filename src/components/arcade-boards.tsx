@@ -221,7 +221,6 @@ function Ludo({ r, me, move, busy }: Props) {
             [1, 2, 3, 4, 5, 6].some((c) => rotate(7, c, s) === i),
           );
           const here = tokens.filter((t) => t.pos === i);
-          const first = here.find((t) => t.legal) || here[0];
           const star = ix >= 0 && safe(ix);
           const tint = ix >= 0 && ix % 13 === 0 ? ix / 13 : home;
           return (
@@ -233,21 +232,20 @@ function Ludo({ r, me, move, busy }: Props) {
               className={`spot tone${tint} ${ix >= 0 || home >= 0 ? "path" : ""}`}
             >
               {star && <IconStarFilled size="66%" aria-hidden />}
-              {first && (
-                <button
-                  disabled={!first.legal}
-                  style={{ rotate: -angle + "deg" }}
-                  aria-label={colors[first.s] + " pawn " + (first.j + 1)}
-                  onClick={() => move(first.j)}
-                  className={
-                    "pawn tone" +
-                    first.s +
-                    (ix < 0 && home < 0 ? " in-yard" : "")
-                  }
-                >
-                  <Pawn id={first.s + "-" + first.j} />
-                  {here.length > 1 && <b>{here.length}</b>}
-                </button>
+              {here.length > 0 && (
+                <div className={`pawn-group${here.length > 1 ? " multiple" : ""}`} style={{ rotate: -angle + "deg" }}>
+                  {here.map((token) => (
+                    <button
+                      key={`${token.s}-${token.j}`}
+                      disabled={!token.legal}
+                      aria-label={colors[token.s] + " pawn " + (token.j + 1)}
+                      onClick={() => move(token.j)}
+                      className={"pawn tone" + token.s + (ix < 0 && home < 0 ? " in-yard" : "")}
+                    >
+                      <Pawn id={token.s + "-" + token.j} />
+                    </button>
+                  ))}
+                </div>
               )}
             </div>
           );
