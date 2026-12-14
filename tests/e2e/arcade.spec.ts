@@ -126,6 +126,12 @@ test("chess positions players beside the board and highlights the active turn", 
   await page.getByText("Fill with bots & play").click();
   await expect(page.locator(".chess-self.current")).toContainText("Player");
   await expect(page.locator(".chess-opponent")).toContainText("Bot 2");
+  const board = (await page.locator(".checkers").boundingBox())!;
+  const self = (await page.locator(".chess-self").boundingBox())!;
+  const opponent = (await page.locator(".chess-opponent").boundingBox())!;
+  expect(Math.abs(board.x + board.width / 2 - (page.viewportSize()!.width / 2))).toBeLessThan(2);
+  expect(self.x + self.width).toBeLessThanOrEqual(board.x);
+  expect(opponent.x).toBeGreaterThanOrEqual(board.x + board.width);
   await page.getByRole("button", { name: "e2 wp" }).click();
   await page.getByRole("button", { name: "e4", exact: true }).click();
   await expect(page.locator(".chess-opponent.current")).toBeVisible();
