@@ -268,12 +268,16 @@ export function Dice({ r, me, move, rolling, rollingValue, busy }: Props & { rol
   if (r.winner !== null) return null;
   const die = r.die;
   const value = die?.value ?? 1;
+  const canRoll = mine && !rolling && !busy && !r.roll;
   return (
     <div className="dice-row">
-      <div
+      <button
+        type="button"
         className="die-box"
-        role="img"
-        aria-label={rolling ? "Rolling dice" : die ? "Rolled " + value : "Dice"}
+        aria-label="Roll dice"
+        title={canRoll ? "Roll dice" : "Dice"}
+        disabled={!canRoll}
+        onClick={() => move("roll")}
       >
         <div className="die-tilt">
           <div className={`cube side-${value}${rolling ? ` rolling target-${rollingValue ?? value}` : ""}`}>
@@ -292,30 +296,10 @@ export function Dice({ r, me, move, rolling, rollingValue, busy }: Props & { rol
             ))}
           </div>
         </div>
-      </div>
-      <div className="die-action">
-        {!rolling && die && (
-          <small>
-            {colors[corner(die.player, r.pawns!.length)]} rolled {value}
-            {r.note ? " · " + r.note : ""}
-          </small>
-        )}
-        {rolling ? (
-          <strong>Rolling…</strong>
-        ) : busy ? (
-          <strong>Watch the move…</strong>
-        ) : r.roll ? (
-          <strong>{mine ? "Select a pawn" : "Choosing a pawn…"}</strong>
-        ) : (
-          <button
-            className="play"
-            disabled={!mine}
-            onClick={() => move("roll")}
-          >
-            Roll dice
-          </button>
-        )}
-      </div>
+      </button>
+      <span className="sr-only" role="status">
+        {rolling ? "Rolling dice" : die ? `${colors[corner(die.player, r.pawns!.length)]} rolled ${value}${r.note ? ` · ${r.note}` : ""}${r.roll && mine ? ". Select a pawn" : ""}` : ""}
+      </span>
     </div>
   );
 }

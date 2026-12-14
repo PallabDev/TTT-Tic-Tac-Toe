@@ -103,15 +103,15 @@ test("invite links, host only start, and both Ludo perspectives", async ({
     }
     await page.screenshot({ path: "test-results/ludo-wide.png" });
     const beforeRoll = await page.locator(".die-box").boundingBox();
-    await page.getByText("Roll dice").click();
+    await expect(page.getByRole("button", { name: "Roll dice" })).toBeEnabled();
+    await expect(guest.getByRole("button", { name: "Roll dice" })).toBeDisabled();
+    await page.getByRole("button", { name: "Roll dice" }).click();
     await expect(page.locator(".cube.rolling")).toBeVisible();
     const duringRoll = await page.locator(".die-box").boundingBox();
     expect(Math.abs(beforeRoll!.x - duringRoll!.x)).toBeLessThan(1);
     await expect(guest.locator(".cube.rolling")).toBeVisible();
     const target = await guest.locator(".cube.rolling").getAttribute("class");
-    await expect(
-      guest.getByRole("img", { name: /Rolled [1-6]/ }),
-    ).toBeVisible();
+    await expect(guest.getByRole("status")).toContainText(/rolled [1-6]/);
     await expect(guest.locator(".cube")).toHaveClass(new RegExp(`side-${target?.match(/target-([1-6])/i)?.[1]}\\b`));
     await guest.screenshot({ path: "test-results/ludo-yellow.png" });
   } finally {
@@ -285,11 +285,9 @@ for (const [name, selector] of [
       await expect(page.getByLabel("e4 wp")).toBeVisible();
     }
     if (name === "Ludo") {
-      await page.getByText("Roll dice").click();
+      await page.getByRole("button", { name: "Roll dice" }).click();
       await expect(page.locator(".cube.rolling")).toBeVisible();
-      await expect(
-        page.getByRole("img", { name: /Rolled [1-6]/ }),
-      ).toBeVisible();
+      await expect(page.getByRole("status")).toContainText(/rolled [1-6]/);
     }
     if (name === "UNO") await page.getByText("Draw", { exact: true }).click();
     await page.getByLabel("Leave room").click();
