@@ -1511,7 +1511,7 @@ body:has(.playing) {
   transform: rotateY(-180deg);
 }
 .cube.rolling {
-  animation-duration: 1600ms;
+  animation-duration: 2000ms;
   animation-timing-function: ease-in-out;
   animation-fill-mode: both;
 }

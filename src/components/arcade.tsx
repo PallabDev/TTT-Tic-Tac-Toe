@@ -210,9 +210,9 @@ export default function Arcade({ kind }: { kind?: Kind }) {
     report("");
     open(p);
   }
-  function playSound(name: "dice-roll" | "piece-move" | "card-place") {
+  function playSound(name: "piece-move" | "card-place") {
     const clip = new Audio(`/sounds/${name}.ogg`);
-    clip.volume = name === "dice-roll" ? 0.18 : 0.14;
+    clip.volume = 0.14;
     void clip.play().catch(() => {});
   }
   useEffect(() => {
@@ -285,7 +285,14 @@ export default function Arcade({ kind }: { kind?: Kind }) {
     previousPositions.current = pawnPositions;
   }, [pawnPositions, room?.busy, sound]);
   useEffect(() => {
-    if (sound && room?.rolling) playSound("dice-roll");
+    if (!sound || !room?.rolling) return;
+    const clip = new Audio("/sounds/dice-roll-long.ogg");
+    clip.volume = 0.18;
+    void clip.play().catch(() => {});
+    return () => {
+      clip.pause();
+      clip.currentTime = 0;
+    };
   }, [sound, room?.rolling]);
   const boardState = r?.board?.join(",") ?? r?.cells?.join(",") ?? r?.top;
   const previousBoard = useRef<string | undefined>(undefined);
