@@ -26,7 +26,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { GameArt, type Kind } from "@/components/game-art";
-import { Board, Dice, type Round } from "@/components/arcade-boards";
+import { Board, Dice, PawnIcon, type Round } from "@/components/arcade-boards";
 import { games, ludoColors, corner } from "../../arcade/catalog.mjs";
 
 type Room = {
@@ -532,32 +532,63 @@ export default function Arcade({ kind }: { kind?: Kind }) {
           </section>
         ) : room.kind === "ludo" ? (
           <section className="ludo-match">
-            <div className="ludo-header">
-              <h1 className="sr-only">Ludo</h1>
-              <h2 aria-live="polite">{connected ? result : "Reconnecting…"}</h2>
-              {controls}
-            </div>
-            <div className="ludo-arena">
-              {room.seats.map((seat, i) => {
-                const tone = corner(i, room.seats.length);
-                const position = (tone + 3 - corner(room.me, room.seats.length)) % 4;
-                const active = r.winner === null && r.turn === i;
-                return (
-                  <div key={i} className={`ludo-player ludo-seat-${position} tone${tone}${active ? " current" : ""}`} aria-current={active ? "true" : undefined}>
-                    <span className="ludo-player-icon" aria-hidden>{seat.bot ? <IconRobot /> : <IconUserCircle />}</span>
-                    <strong title={seat.name}>{seat.name}</strong>
-                    <small>{ludoColors[tone]}{i === room.me ? " · You" : ""}{!seat.bot && !seat.online ? " · Away" : ""}</small>
-                    {active && <span className="ludo-turn-label">Playing</span>}
-                  </div>
-                );
-              })}
-              <div className="stage">
-                <Board r={r} me={room.me} busy={room.busy || room.rolling} move={(action) => send("move", action)} />
+            <div className="ludo-frame">
+              <div className="ludo-header">
+                <h1 className="sr-only">Ludo</h1>
+                <h2 aria-live="polite">{connected ? result : "Reconnecting…"}</h2>
+                {controls}
               </div>
-            </div>
-            <div className="ludo-bottom">
-              <Dice r={r} me={room.me} rolling={room.rolling} rollingValue={room.rollingValue} busy={room.busy} move={(action) => send("move", action)} />
-              {r.winner !== null && (host ? <button className="play" onClick={() => send("begin")}>Play again</button> : <p>The host can start a rematch.</p>)}
+              <div className="ludo-arena">
+                {room.seats.map((seat, i) => {
+                  const tone = corner(i, room.seats.length);
+                  const position = (tone + 3 - corner(room.me, room.seats.length)) % 4;
+                  const active = r.winner === null && r.turn === i;
+                  const isRight = position === 1 || position === 2;
+                  return (
+                    <div
+                      key={i}
+                      className={`ludo-player ludo-seat-${position} tone${tone}${active ? " current" : ""}${isRight ? " align-right" : ""}`}
+                      aria-current={active ? "true" : undefined}
+                    >
+                      <span className="sr-only">
+                        {seat.name} ({ludoColors[tone]}){i === room.me ? " · You" : ""}{!seat.bot && !seat.online ? " · Away" : ""}
+                      </span>
+                      <span className="ludo-dock-pawn" aria-hidden>
+                        <PawnIcon id={`dock-${i}`} ground={false} />
+                      </span>
+                      <div className="ludo-dock-tray">
+                        {active ? (
+                          <Dice
+                            r={r}
+                            me={room.me}
+                            rolling={room.rolling}
+                            rollingValue={room.rollingValue}
+                            busy={room.busy}
+                            side={isRight ? "left" : "right"}
+                            move={(action) => send("move", action)}
+                          />
+                        ) : (
+                          <div className="ludo-dock-idle" aria-hidden />
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+                <div className="stage">
+                  <Board
+                    r={r}
+                    me={room.me}
+                    seats={room.seats}
+                    busy={room.busy || room.rolling}
+                    move={(action) => send("move", action)}
+                  />
+                </div>
+              </div>
+              {r.winner !== null && (
+                <div className="ludo-bottom">
+                  {host ? <button className="play" onClick={() => send("begin")}>Play again</button> : <p>The host can start a rematch.</p>}
+                </div>
+              )}
             </div>
           </section>
         ) : room.kind === "uno" ? (

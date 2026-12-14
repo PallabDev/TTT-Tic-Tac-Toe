@@ -4,7 +4,6 @@ import "dice-flip/dist/index.css";
 import {
   IconArrowLeft,
   IconArrowRight,
-  IconStar,
   IconChessKingFilled,
   IconChessQueenFilled,
   IconChessBishopFilled,
@@ -36,6 +35,7 @@ type Props = {
   r: Round;
   me: number;
   busy?: boolean;
+  seats?: { name: string; online: boolean; bot: boolean }[];
   move: (action: string | number | { index: number; color: number }) => void;
 };
 
@@ -144,23 +144,65 @@ function yardOffset(seat: number, pawn: number) {
   for (let i = 0; i < seat; i++) [row, col] = [col, -row];
   return `${col * 100}% ${row * 100}%`;
 }
-function Pawn({ id }: { id: string }) {
+export function PawnIcon({ id, ground = true }: { id: string; ground?: boolean }) {
   const metal = "metal-" + id;
   return (
     <svg viewBox="0 0 80 104" aria-hidden="true">
       <defs>
         <linearGradient id={metal} x1="0" y1="0" x2="1" y2="1">
-          <stop stopColor="white" /><stop offset=".48" stopColor="#aeb7bc" /><stop offset=".7" stopColor="white" /><stop offset="1" stopColor="#657279" />
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset=".42" stopColor="#dce2e6" />
+          <stop offset=".72" stopColor="#f8fafb" />
+          <stop offset="1" stopColor="#859199" />
         </linearGradient>
       </defs>
-      <ellipse cx="40" cy="83" rx="27" ry="16" fill="#9e1a0e" stroke="#080c13" strokeWidth="4" />
-      <path d="M40 92C31 79 11 55 11 35a29 29 0 1 1 58 0C69 55 49 79 40 92Z" fill={`url(#${metal})`} stroke="#17212b" strokeWidth="4" />
-      <circle cx="40" cy="34" r="19" fill="currentColor" stroke="#18242a" strokeWidth="3" />
-      <path d="M25 26c3-7 10-11 18-11" fill="none" stroke="white" strokeWidth="3" opacity=".65" strokeLinecap="round" />
+      {ground && (
+        <ellipse cx="40" cy="84" rx="25" ry="13" fill="none" stroke="#6d1414" strokeWidth="5.5" />
+      )}
+      <path
+        d="M40 90C31 77 12 54 12 34a28 28 0 1 1 56 0C68 54 49 77 40 90Z"
+        fill={`url(#${metal})`}
+        stroke="#151b22"
+        strokeWidth="4"
+      />
+      <circle cx="40" cy="33" r="17.5" fill="currentColor" stroke="#18222a" strokeWidth="3.2" />
+      <path d="M27 26c3-6.5 9-10 16-10" fill="none" stroke="white" strokeWidth="3" opacity=".7" strokeLinecap="round" />
     </svg>
   );
 }
-function Ludo({ r, me, move, busy }: Props) {
+function LudoStar() {
+  return (
+    <svg className="ludo-star" viewBox="0 0 24 24" aria-hidden="true">
+      <polygon
+        points="12,2.4 14.9,8.3 21.4,9.2 16.7,13.8 17.8,20.3 12,17.2 6.2,20.3 7.3,13.8 2.6,9.2 9.1,8.3"
+        fill="#ffffff"
+        stroke="#2b2b2b"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+function LudoArrow({ tone, angle }: { tone: number; angle: number }) {
+  return (
+    <svg
+      className={`ludo-arrow tone${tone}`}
+      viewBox="0 0 24 24"
+      style={{ rotate: `${angle}deg` }}
+      aria-hidden="true"
+    >
+      <path
+        d="M4 12h13.5m0 0-4.8-4.8m4.8 4.8-4.8 4.8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+function Ludo({ r, me, seats, move, busy }: Props) {
   const turn = !busy && r.turn === me && r.winner === null;
   const count = r.pawns!.length;
   const angle = (3 - corner(me, count)) * 90;
@@ -179,20 +221,42 @@ function Ludo({ r, me, move, busy }: Props) {
   return (
     <>
       <div className="race" style={{ transform: `rotate(${angle}deg)` }}>
-        {ludoColors.map((color, i) => (
-          <div
-            key={color}
-            className={"yard tone" + i}
-            style={{ gridArea: ["1/1", "1/10", "10/10", "10/1"][i]+"/span 6/span 6" }}
-          >
-            <div className="nest">
-              {[0, 1, 2, 3].map((n) => (
-                <i key={n} />
-              ))}
+        {ludoColors.map((color, i) => {
+          const seatIdx = seats ? seats.findIndex((_, idx) => corner(idx, count) === i) : -1;
+          const pos = (i + 3 - corner(me, count)) % 4;
+          const seat = seatIdx >= 0 ? seats![seatIdx] : null;
+          const label = seat
+            ? seatIdx === me && seat.name.startsWith("Guest")
+              ? "You"
+              : seat.name
+            : null;
+          return (
+            <div
+              key={color}
+              className={"yard tone" + i}
+              style={{ gridArea: ["1/1", "1/10", "10/10", "10/1"][i] + "/span 6/span 6" }}
+            >
+              <div className="nest">
+                {[0, 1, 2, 3].map((n) => (
+                  <i key={n} />
+                ))}
+              </div>
+              {label && (
+                <div className="yard-label-wrap" style={{ transform: `rotate(${-angle}deg)` }}>
+                  <span className={`yard-label ${pos < 2 ? "is-top" : "is-bottom"}`}>
+                    {label}
+                  </span>
+                </div>
+              )}
             </div>
-          </div>
-        ))}
-        <div className="finish" />
+          );
+        })}
+        <div className="finish">
+          <svg className="finish-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <line x1="0" y1="0" x2="100" y2="100" stroke="#181818" strokeWidth="1.8" />
+            <line x1="100" y1="0" x2="0" y2="100" stroke="#181818" strokeWidth="1.8" />
+          </svg>
+        </div>
         {Array.from({ length: 225 }, (_, i) => {
           const ix = track.indexOf(i);
           const home = colors.findIndex((_, s) =>
@@ -210,10 +274,10 @@ function Ludo({ r, me, move, busy }: Props) {
               }}
               className={`spot tone${tint} ${ix >= 0 || home >= 0 ? "path" : ""}`}
             >
-              {star && <IconStar size="72%" stroke={1.4} aria-hidden />}
-              {arrow >= 0 && <IconArrowRight className={`ludo-arrow tone${arrow}`} size="72%" stroke={2} style={{ rotate: `${arrow * 90}deg` }} aria-hidden />}
+              {star && <LudoStar />}
+              {arrow >= 0 && <LudoArrow tone={arrow} angle={arrow * 90} />}
               {here.length > 0 && (
-                <div className={`pawn-group${here.length > 1 ? " multiple" : ""}`} style={{ rotate: -angle + "deg", translate: ix < 0 && home < 0 ? yardOffset(here[0].s, here[0].j) : undefined }}>
+                <div className={`pawn-group${here.length > 1 ? " multiple" : ""}${here.length > 2 ? " crowded" : ""}`} style={{ rotate: -angle + "deg", translate: ix < 0 && home < 0 ? yardOffset(here[0].s, here[0].j) : undefined }}>
                   {here.map((token) => (
                     <button
                       key={`${token.s}-${token.j}`}
@@ -222,7 +286,7 @@ function Ludo({ r, me, move, busy }: Props) {
                       onClick={() => move(token.j)}
                       className={"pawn tone" + token.s + (ix < 0 && home < 0 ? " in-yard" : "")}
                     >
-                      <Pawn id={token.s + "-" + token.j} />
+                      <PawnIcon id={token.s + "-" + token.j} />
                     </button>
                   ))}
                 </div>
@@ -252,14 +316,14 @@ function RollingDie({ target }: { target: number }) {
   }, []);
   return <span className="dice-external" aria-hidden><CoinDice pressing={pressing} pressStart={started} holdDuration={0} targetValue={target} /></span>;
 }
-export function Dice({ r, me, move, rolling, rollingValue, busy }: Props & { rolling: boolean; rollingValue?: number | null }) {
+export function Dice({ r, me, move, rolling, rollingValue, busy, side = "right" }: Props & { rolling: boolean; rollingValue?: number | null; side?: "left" | "right" }) {
   const mine = r.turn === me;
   if (r.winner !== null) return null;
   const die = r.die;
   const value = die?.value ?? 1;
   const canRoll = mine && !rolling && !busy && !r.roll;
   return (
-    <div className="dice-row">
+    <div className={`dice-row side-${side}`}>
       <button
         type="button"
         className={`die-box${rolling ? " is-rolling" : ""}`}
@@ -274,6 +338,19 @@ export function Dice({ r, me, move, rolling, rollingValue, busy }: Props & { rol
           {faces[value - 1].map((pos) => <i key={pos} style={{ gridColumn: ((pos - 1) % 3) + 1, gridRow: Math.ceil(pos / 3) }} />)}
         </span>
       </button>
+      {canRoll && (
+        <span className="ludo-roll-arrow" aria-hidden>
+          <svg viewBox="0 0 28 28">
+            <path d="M24 9H13V4L2 14l11 10v-5h11V9Z" fill="url(#ludoArrowGrad)" stroke="#4c2300" strokeWidth="1.8" strokeLinejoin="round" />
+            <defs>
+              <linearGradient id="ludoArrowGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#ffe74c" />
+                <stop offset="1" stopColor="#ff8800" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </span>
+      )}
       <span className="sr-only" role="status">
         {rolling ? "Rolling dice" : die ? `${ludoColors[corner(die.player, r.pawns!.length)]} rolled ${value}${r.note ? ` · ${r.note}` : ""}${r.roll && mine ? ". Select a pawn" : ""}` : ""}
       </span>
