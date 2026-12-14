@@ -4,7 +4,7 @@ import "dice-flip/dist/index.css";
 import {
   IconArrowLeft,
   IconArrowRight,
-  IconStarFilled,
+  IconStar,
   IconChessKingFilled,
   IconChessQueenFilled,
   IconChessBishopFilled,
@@ -12,7 +12,7 @@ import {
   IconChessRookFilled,
   IconChessFilled,
 } from "@tabler/icons-react";
-import { matches, outer, safe, colors, corner } from "../../arcade/catalog.mjs";
+import { matches, outer, safe, colors, ludoColors, corner } from "../../arcade/catalog.mjs";
 export type Round = {
   turn: number;
   winner: number | null;
@@ -138,50 +138,25 @@ function locationOf(s: number, p: number, j: number) {
   if (p < 51) return track[outer(s, p)];
   return rotate(7, p - 50, s);
 }
+function yardOffset(seat: number, pawn: number) {
+  let row = pawn < 2 ? 0.5 : -0.5;
+  let col = pawn % 2 === 0 ? 0.5 : -0.5;
+  for (let i = 0; i < seat; i++) [row, col] = [col, -row];
+  return `${col * 100}% ${row * 100}%`;
+}
 function Pawn({ id }: { id: string }) {
-  const body = "paint-" + id,
-    head = "head-" + id;
+  const metal = "metal-" + id;
   return (
     <svg viewBox="0 0 80 104" aria-hidden="true">
       <defs>
-        <linearGradient id={body} x2="1" y2=".1">
-          <stop stopColor="var(--shadow-tone)" />
-          <stop offset=".16" stopColor="currentColor" />
-          <stop offset=".34" stopColor="var(--shine-tone)" />
-          <stop offset=".46" stopColor="currentColor" />
-          <stop offset=".84" stopColor="var(--shadow-tone)" />
-          <stop offset="1" stopColor="currentColor" />
+        <linearGradient id={metal} x1="0" y1="0" x2="1" y2="1">
+          <stop stopColor="white" /><stop offset=".48" stopColor="#aeb7bc" /><stop offset=".7" stopColor="white" /><stop offset="1" stopColor="#657279" />
         </linearGradient>
-        <radialGradient id={head} cx=".28" cy=".22" r=".83">
-          <stop stopColor="var(--shine-tone)" />
-          <stop offset=".35" stopColor="currentColor" />
-          <stop offset=".87" stopColor="var(--shadow-tone)" />
-          <stop offset="1" stopColor="currentColor" />
-        </radialGradient>
       </defs>
-      <ellipse cx="40" cy="93" rx="36" ry="10" fill="black" opacity=".32" />
-      <g fill={`url(#${body})`} stroke="var(--shadow-tone)" strokeWidth="1.4">
-        <path d="M5 84Q5 73 40 73T75 84V89C74 105 6 105 5 89Z" />
-        <path d="M7 83C8 74 27 65 24 40H56C53 65 72 74 73 83C69 96 11 96 7 83Z" />
-        <ellipse cx="40" cy="43" rx="20" ry="6" />
-        <circle cx="40" cy="26" r="24" fill={`url(#${head})`} />
-      </g>
-      <ellipse
-        cx="30"
-        cy="15"
-        rx="8"
-        ry="4"
-        fill="white"
-        opacity=".66"
-        transform="rotate(-39 30 15)"
-      />
-      <path
-        d="M31 53Q29 69 19 79M12 87Q20 92 42 92"
-        stroke="white"
-        opacity=".45"
-        strokeWidth="3"
-        fill="none"
-      />
+      <ellipse cx="40" cy="83" rx="27" ry="16" fill="#9e1a0e" stroke="#080c13" strokeWidth="4" />
+      <path d="M40 92C31 79 11 55 11 35a29 29 0 1 1 58 0C69 55 49 79 40 92Z" fill={`url(#${metal})`} stroke="#17212b" strokeWidth="4" />
+      <circle cx="40" cy="34" r="19" fill="currentColor" stroke="#18242a" strokeWidth="3" />
+      <path d="M25 26c3-7 10-11 18-11" fill="none" stroke="white" strokeWidth="3" opacity=".65" strokeLinecap="round" />
     </svg>
   );
 }
@@ -204,7 +179,7 @@ function Ludo({ r, me, move, busy }: Props) {
   return (
     <>
       <div className="race" style={{ transform: `rotate(${angle}deg)` }}>
-        {colors.map((color, i) => (
+        {ludoColors.map((color, i) => (
           <div
             key={color}
             className={"yard tone" + i}
@@ -224,7 +199,8 @@ function Ludo({ r, me, move, busy }: Props) {
             [1, 2, 3, 4, 5, 6].some((c) => rotate(7, c, s) === i),
           );
           const here = tokens.filter((t) => t.pos === i);
-          const star = ix >= 0 && safe(ix);
+          const star = ix >= 0 && safe(ix) && ix % 13 !== 0;
+          const arrow = ludoColors.findIndex((_, s) => rotate(7, 0, s) === i);
           const tint = ix >= 0 && ix % 13 === 0 ? ix / 13 : home;
           return (
             <div
@@ -234,14 +210,15 @@ function Ludo({ r, me, move, busy }: Props) {
               }}
               className={`spot tone${tint} ${ix >= 0 || home >= 0 ? "path" : ""}`}
             >
-              {star && <IconStarFilled size="66%" aria-hidden />}
+              {star && <IconStar size="72%" stroke={1.4} aria-hidden />}
+              {arrow >= 0 && <IconArrowRight className={`ludo-arrow tone${arrow}`} size="72%" stroke={2} style={{ rotate: `${arrow * 90}deg` }} aria-hidden />}
               {here.length > 0 && (
-                <div className={`pawn-group${here.length > 1 ? " multiple" : ""}`} style={{ rotate: -angle + "deg" }}>
+                <div className={`pawn-group${here.length > 1 ? " multiple" : ""}`} style={{ rotate: -angle + "deg", translate: ix < 0 && home < 0 ? yardOffset(here[0].s, here[0].j) : undefined }}>
                   {here.map((token) => (
                     <button
                       key={`${token.s}-${token.j}`}
                       disabled={!token.legal}
-                      aria-label={colors[token.s] + " pawn " + (token.j + 1)}
+                      aria-label={ludoColors[token.s] + " pawn " + (token.j + 1)}
                       onClick={() => move(token.j)}
                       className={"pawn tone" + token.s + (ix < 0 && home < 0 ? " in-yard" : "")}
                     >
@@ -298,7 +275,7 @@ export function Dice({ r, me, move, rolling, rollingValue, busy }: Props & { rol
         </span>
       </button>
       <span className="sr-only" role="status">
-        {rolling ? "Rolling dice" : die ? `${colors[corner(die.player, r.pawns!.length)]} rolled ${value}${r.note ? ` · ${r.note}` : ""}${r.roll && mine ? ". Select a pawn" : ""}` : ""}
+        {rolling ? "Rolling dice" : die ? `${ludoColors[corner(die.player, r.pawns!.length)]} rolled ${value}${r.note ? ` · ${r.note}` : ""}${r.roll && mine ? ". Select a pawn" : ""}` : ""}
       </span>
     </div>
   );

@@ -33,7 +33,9 @@ export const games = {
   },
 };
 export const colors = ["Blue", "Yellow", "Green", "Red"];
-// Physical corners run clockwise from top left. Red always opens.
+// Ludo's physical corners, clockwise from the top-left in the first player's view.
+export const ludoColors = ["Red", "Green", "Yellow", "Blue"];
+// Physical corners run clockwise from top left. Blue always opens.
 export const corner = (player, count) =>
   count === 2 ? [3, 1][player] : (player + 3) % 4;
 export const outer = (seat, step) => (seat * 13 + step) % 52;

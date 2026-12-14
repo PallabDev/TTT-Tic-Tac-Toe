@@ -742,18 +742,18 @@ h3,
 }
 .race {
   grid-template: repeat(15, minmax(0, 1fr)) / repeat(15, minmax(0, 1fr));
-  background: var(--ludo-board);
+  background: #fff;
   color: var(--bg);
 }
+.ludo-match .tone0, .roster-ludo .tone0 { --tone: #f80009; }
+.ludo-match .tone1, .roster-ludo .tone1 { --tone: #078b00; }
+.ludo-match .tone2, .roster-ludo .tone2 { --tone: #ffdc00; }
+.ludo-match .tone3, .roster-ludo .tone3 { --tone: #168fdf; }
 .race .yard {
   min-width: 0;
   min-height: 0;
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--tone), white 14%),
-    color-mix(in srgb, var(--tone), black 22%)
-  );
-  box-shadow: inset 0 0 0 0.25cqw #0004;
+  background: var(--tone);
+  box-shadow: inset 0 0 0 1px #171717;
 }
 .nest {
   width: 100%;
@@ -766,32 +766,32 @@ h3,
 .nest:before {
   content: "";
   position: absolute;
-  inset: 6.6%;
-  border: 0.35cqw solid #fff9;
-  background: color-mix(in srgb, var(--tone) 10%, var(--ludo-board));
-  box-shadow:
-    inset 0 0.4cqw 0.7cqw #0006,
-    0 0.2cqw 0 #fff8;
+  inset: 16.6667%;
+  border: 1px solid #171717;
+  background: white;
 }
 .nest i {
   position: relative;
-  width: 52%;
+  width: 32%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--tone), black 36%);
-  box-shadow:
-    inset 0 0.5cqw 0.7cqw #0008,
-    0 0.25cqw 0 white;
+  background: var(--tone);
+  border: 1px solid #151515;
 }
+.nest i:nth-of-type(1) { transform: translate(50%, 50%); }
+.nest i:nth-of-type(2) { transform: translate(-50%, 50%); }
+.nest i:nth-of-type(3) { transform: translate(50%, -50%); }
+.nest i:nth-of-type(4) { transform: translate(-50%, -50%); }
 .finish {
   grid-area: 7/7/10/10;
   background: conic-gradient(
     from -45deg,
-    var(--ludo-yellow) 25%,
-    var(--ludo-green) 25% 50%,
-    var(--ludo-red) 50% 75%,
-    var(--ludo-blue) 75%
+    #078b00 25%,
+    #ffdc00 25% 50%,
+    #168fdf 50% 75%,
+    #f80009 75%
   );
+  box-shadow: inset 0 0 0 1px #171717;
 }
 .race .spot {
   position: relative;
@@ -801,13 +801,13 @@ h3,
 }
 .race .path {
   background: var(--tone, transparent);
-  box-shadow:
-    inset 0 0 0 0.09cqw #230000aa,
-    inset 0 0.3cqw 0 #fff4;
+  box-shadow: inset 0 0 0 0.5px #222;
 }
 .race .path > svg {
-  color: #23000088;
+  color: #111;
 }
+.race .path > svg.ludo-arrow { color: var(--tone); }
+.race:after { display: none; }
 .race:after,
 .checkers:after,
 .three:after {
@@ -831,6 +831,7 @@ h3,
     0 0 0 7px var(--stone),
     0 10px 24px #0009;
 }
+.race { box-shadow: 0 0 0 1px #111, 0 5px 16px #0006; }
 .checkers button > svg {
   width: 87%;
   height: 87%;
@@ -1606,6 +1607,12 @@ body:has(.playing) {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  padding: clamp(8px, 1.5vw, 18px);
+  background-color: #12558d;
+  background-image:
+    repeating-linear-gradient(45deg, transparent 0 31px, #052d5940 31px 33px, transparent 33px 64px),
+    repeating-linear-gradient(-45deg, transparent 0 31px, #0a315a45 31px 33px, transparent 33px 64px),
+    radial-gradient(ellipse at center, #2585bd, #073768);
 }
 .ludo-header {
   display: flex;

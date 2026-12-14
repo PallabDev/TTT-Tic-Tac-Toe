@@ -27,7 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { GameArt, type Kind } from "@/components/game-art";
 import { Board, Dice, type Round } from "@/components/arcade-boards";
-import { games, colors, corner } from "../../arcade/catalog.mjs";
+import { games, ludoColors, corner } from "../../arcade/catalog.mjs";
 
 type Room = {
   id: string;
@@ -55,7 +55,7 @@ function Roster({ room }: { room: Room }) {
         const tone = kind === "ludo" ? corner(i, seats.length) : i;
         const label =
           kind === "ludo" ? (
-            colors[tone]
+            ludoColors[tone]
           ) : kind === "chess" ? (
             ["White", "Black"][i]
           ) : kind === "grid" ? (
@@ -546,7 +546,7 @@ export default function Arcade({ kind }: { kind?: Kind }) {
                   <div key={i} className={`ludo-player ludo-seat-${position} tone${tone}${active ? " current" : ""}`} aria-current={active ? "true" : undefined}>
                     <span className="ludo-player-icon" aria-hidden>{seat.bot ? <IconRobot /> : <IconUserCircle />}</span>
                     <strong title={seat.name}>{seat.name}</strong>
-                    <small>{colors[tone]}{i === room.me ? " · You" : ""}{!seat.bot && !seat.online ? " · Away" : ""}</small>
+                    <small>{ludoColors[tone]}{i === room.me ? " · You" : ""}{!seat.bot && !seat.online ? " · Away" : ""}</small>
                     {active && <span className="ludo-turn-label">Playing</span>}
                   </div>
                 );

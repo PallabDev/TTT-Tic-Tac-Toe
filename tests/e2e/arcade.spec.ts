@@ -93,8 +93,8 @@ test("invite links, host only start, and both Ludo perspectives", async ({
     await expect(guest.locator(".ludo-seat-1.current")).toContainText("Pallab");
     await expect(guest.locator(".ludo-seat-3")).toContainText("Test");
     for (const [p, color] of [
-      [page, "Red"],
-      [guest, "Yellow"],
+      [page, "Blue"],
+      [guest, "Green"],
     ] as const) {
       const board = await p.locator(".race").boundingBox();
       const piece = await p.getByLabel(color + " pawn 1").boundingBox();
@@ -176,7 +176,7 @@ for (const count of [3, 4])
       for (const [i, p] of pages.entries()) {
         const board = await p.locator(".race").boundingBox();
         const pawn = await p
-          .getByLabel(["Red", "Blue", "Yellow", "Green"][i] + " pawn 1")
+          .getByLabel(["Blue", "Red", "Green", "Yellow"][i] + " pawn 1")
           .boundingBox();
         expect(pawn!.x).toBeLessThan(board!.x + board!.width / 2);
         expect(pawn!.y).toBeGreaterThan(board!.y + board!.height / 2);
