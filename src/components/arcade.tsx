@@ -286,8 +286,9 @@ export default function Arcade({ kind }: { kind?: Kind }) {
   }, [pawnPositions, room?.busy, sound]);
   useEffect(() => {
     if (!sound || !room?.rolling) return;
-    const clip = new Audio("/sounds/dice-roll-long.ogg");
+    const clip = new Audio("/sounds/roll-dice.mp3");
     clip.volume = 0.18;
+    clip.playbackRate = 0.696;
     void clip.play().catch(() => {});
     return () => {
       clip.pause();
