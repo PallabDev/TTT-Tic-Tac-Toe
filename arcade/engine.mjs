@@ -45,6 +45,7 @@ export function view(round, index) {
       direction: round.direction,
       hand: hands[index],
       counts: hands.map((h) => h.length),
+      lastAction: round.lastAction,
     };
   if (chess)
     return {

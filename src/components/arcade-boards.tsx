@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -19,6 +19,7 @@ export type Round = {
   line?: number[];
   hand?: string[];
   counts?: number[];
+  lastAction?: { id: number; player: number; kind: "draw" | "play" };
   called?: boolean;
   direction?: number;
   top: string;
@@ -344,17 +345,65 @@ function Uno({ r, me, move }: Props) {
   const pages = Math.ceil(hand.length / size);
   const current = Math.max(0, Math.min(page, pages - 1));
   const start = current * size;
+  const table = useRef<HTMLDivElement>(null);
+  const deck = useRef<HTMLButtonElement>(null);
+  const discard = useRef<HTMLDivElement>(null);
+  const handArea = useRef<HTMLDivElement>(null);
+  const selectedCard = useRef<DOMRect | null>(null);
+  const lastAnimation = useRef(r.lastAction?.id ?? 0);
+  useLayoutEffect(() => {
+    const action = r.lastAction;
+    if (!action) {
+      lastAnimation.current = 0;
+      return;
+    }
+    if (action.id === lastAnimation.current) return;
+    lastAnimation.current = action.id;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const scene = table.current?.closest(".uno-scene");
+    const player = scene?.querySelector<HTMLElement>(`.uno-player[data-seat="${action.player}"]`);
+    const targetCard = discard.current?.querySelector<HTMLElement>(".face");
+    const startBox = action.kind === "draw"
+      ? deck.current?.getBoundingClientRect()
+      : action.player === me && selectedCard.current
+        ? selectedCard.current
+        : player?.getBoundingClientRect();
+    const destination = action.kind === "play"
+      ? targetCard
+      : action.player === me ? handArea.current : player;
+    const endBox = destination?.getBoundingClientRect();
+    const card = action.kind === "play" ? targetCard : deck.current;
+    selectedCard.current = null;
+    if (!startBox || !endBox || !card) return;
+    const width = targetCard?.getBoundingClientRect().width ?? startBox.width;
+    const flying = document.createElement("div");
+    flying.className = "uno-flying-card";
+    flying.style.setProperty("--card-width", `${width}px`);
+    flying.appendChild(card.cloneNode(true));
+    flying.setAttribute("aria-hidden", "true");
+    document.body.appendChild(flying);
+    const x = (box: DOMRect) => box.left + box.width / 2 - width / 2;
+    const y = (box: DOMRect) => box.top + box.height / 2 - width * 0.75;
+    const animation = flying.animate([
+      { transform: `translate(${x(startBox)}px, ${y(startBox)}px) rotate(-12deg) scale(.82)` },
+      { transform: `translate(${(x(startBox) + x(endBox)) / 2}px, ${(y(startBox) + y(endBox)) / 2 - 24}px) rotate(10deg) scale(1.05)` },
+      { transform: `translate(${x(endBox)}px, ${y(endBox)}px) rotate(5deg) scale(1)` },
+    ], { duration: 580, easing: "cubic-bezier(.2,.65,.25,1)", fill: "forwards" });
+    void animation.finished.then(() => flying.remove(), () => flying.remove());
+  }, [r.lastAction, me]);
   return (
-    <div className="card-table">
+    <div className="card-table" ref={table}>
       <div className="pile">
         <button
+          ref={deck}
           className="face deck"
           disabled={!turn}
           onClick={() => move("draw")}
+          aria-label="Draw"
         >
-          Draw
+          <span className="deck-logo" aria-hidden>UNO</span><span className="deck-hint">Draw</span>
         </button>
-        <CardFace card={r.top} />
+        <div ref={discard} className="uno-discard"><CardFace card={r.top} /></div>
         <div className="uno-action">
           <span>{r.direction === 1 ? "Clockwise" : "Reverse"}</span>
           <button
@@ -413,12 +462,16 @@ function Uno({ r, me, move }: Props) {
           </button>
         )}
       </div>
-      <div className="hand">
+      <div className="hand" ref={handArea}>
         {hand.slice(start, start + size).map((c, i) => (
           <button
             key={i}
             disabled={!turn || !matches(c, r.top)}
-            onClick={() => (c[1] === "★" ? choose(start + i) : move(start + i))}
+            onClick={(event) => {
+              selectedCard.current = event.currentTarget.getBoundingClientRect();
+              if (c[1] === "★") choose(start + i);
+              else move(start + i);
+            }}
           >
             <CardFace card={c} />
           </button>

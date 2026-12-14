@@ -289,7 +289,12 @@ for (const [name, selector] of [
       await expect(page.locator(".cube.rolling")).toBeVisible();
       await expect(page.getByRole("status")).toContainText(/rolled [1-6]/);
     }
-    if (name === "UNO") await page.getByText("Draw", { exact: true }).click();
+    if (name === "UNO") {
+      await expect(page.locator(".hand button").first()).toHaveCSS("opacity", "1");
+      await expect(page.locator(".deck-logo")).toHaveText("UNO");
+      await page.getByText("Draw", { exact: true }).click();
+      await expect(page.locator(".uno-flying-card")).toBeVisible();
+    }
     await page.getByLabel("Leave room").click();
     await page
       .getByRole("dialog")

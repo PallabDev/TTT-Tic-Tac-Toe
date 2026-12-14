@@ -562,7 +562,7 @@ export default function Arcade({ kind }: { kind?: Kind }) {
               {room.seats.map((seat, i) => {
                 const active = r.winner === null && r.turn === i;
                 return (
-                  <div key={i} className={`uno-player relative-seat-${(i - room.me + room.seats.length) % room.seats.length}${active ? " current" : ""}${i === room.me ? " you" : ""}`} aria-current={active ? "true" : undefined}>
+                  <div key={i} data-seat={i} className={`uno-player relative-seat-${(i - room.me + room.seats.length) % room.seats.length}${active ? " current" : ""}${i === room.me ? " you" : ""}`} aria-current={active ? "true" : undefined}>
                     <span className="uno-avatar" aria-hidden>{seat.bot ? <IconRobot /> : <IconUserCircle />}</span>
                     <span className="uno-player-info"><strong title={seat.name}>{seat.name}{i === room.me ? " · You" : ""}</strong><small>{r.counts?.[i]} cards{!seat.bot && !seat.online ? " · Away" : ""}</small></span>
                   </div>

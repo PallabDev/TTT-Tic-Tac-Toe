@@ -67,7 +67,16 @@ export function install(io) {
         }, 300);
       };
       setTimeout(tick, 180);
-    } else if (!move(round, player, action)) return false;
+    } else {
+      if (!move(round, player, action)) return false;
+      if (round.kind === "uno" && action !== "uno") {
+        round.lastAction = {
+          id: (round.lastAction?.id ?? 0) + 1,
+          player,
+          kind: action === "draw" ? "draw" : "play",
+        };
+      }
+    }
     push(room);
     return true;
   }
