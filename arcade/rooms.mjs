@@ -45,7 +45,7 @@ export function install(io) {
           }
         }
         push(room);
-      }, 850);
+      }, 1900);
     } else if (round.kind === "ludo" && round.roll) {
       const before = round.pawns.map((team) => [...team]);
       if (!move(round, player, action)) return false;

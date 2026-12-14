@@ -1397,6 +1397,9 @@ body:has(.playing) {
 .die-action {
   display: grid;
   gap: 6px;
+  width: min(210px, 50vw);
+  min-width: 0;
+  align-content: center;
 }
 .die-action small {
   color: var(--text-muted);
@@ -1409,6 +1412,7 @@ body:has(.playing) {
   --side: clamp(38px, 6.8dvh, 58px);
   width: var(--side);
   height: var(--side);
+  flex: none;
   perspective: 350px;
 }
 .cube {
@@ -1472,7 +1476,7 @@ body:has(.playing) {
   transform: rotateY(-180deg);
 }
 .cube.rolling {
-  animation: tumble 850ms ease-out both;
+  animation: tumble 1600ms ease-out both;
 }
 .target-2 { --end-y: -90deg; }
 .target-3 { --end-x: -90deg; }

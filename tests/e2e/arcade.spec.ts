@@ -102,7 +102,11 @@ test("invite links, host only start, and both Ludo perspectives", async ({
       expect(piece!.y).toBeGreaterThan(board!.y + board!.height / 2);
     }
     await page.screenshot({ path: "test-results/ludo-wide.png" });
+    const beforeRoll = await page.locator(".die-box").boundingBox();
     await page.getByText("Roll dice").click();
+    await expect(page.locator(".cube.rolling")).toBeVisible();
+    const duringRoll = await page.locator(".die-box").boundingBox();
+    expect(Math.abs(beforeRoll!.x - duringRoll!.x)).toBeLessThan(1);
     await expect(guest.locator(".cube.rolling")).toBeVisible();
     const target = await guest.locator(".cube.rolling").getAttribute("class");
     await expect(
