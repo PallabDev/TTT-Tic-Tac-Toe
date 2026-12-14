@@ -1,5 +1,0 @@
-.cube.rolling.target-1 { animation-name: roll-to-1; }
-@keyframes roll-to-1 {
-  from { transform: rotateX(var(--start-x, 0deg)) rotateY(var(--start-y, 0deg)) rotateZ(0deg); }
-  to { transform: rotateX(720deg) rotateY(0deg) rotateZ(-720deg); }
-}

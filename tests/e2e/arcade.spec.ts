@@ -102,41 +102,19 @@ test("invite links, host only start, and both Ludo perspectives", async ({
       expect(piece!.y).toBeGreaterThan(board!.y + board!.height / 2);
     }
     await page.screenshot({ path: "test-results/ludo-wide.png" });
-    const animations = await page.evaluate(() => {
-      return Array.from({ length: 6 }, (_, index) => {
-        const value = index + 1;
-        const animated = document.createElement("div");
-        const resting = document.createElement("div");
-        animated.className = `cube rolling target-${value}`;
-        resting.className = `cube side-${value}`;
-        document.body.append(animated, resting);
-        const name = getComputedStyle(animated).animationName;
-        const animation = animated.getAnimations()[0];
-        animation?.finish();
-        const actual = new DOMMatrix(getComputedStyle(animated).transform).toFloat64Array();
-        const restTransform = getComputedStyle(resting).transform;
-        const expected = new DOMMatrix(restTransform === "none" ? undefined : restTransform).toFloat64Array();
-        const matches = actual.every((entry, i) => Math.abs(entry - expected[i]) < 0.001);
-        animated.remove();
-        resting.remove();
-        return { name, matches };
-      });
-    });
-    expect(animations).toEqual(Array.from({ length: 6 }, (_, i) => ({ name: `roll-to-${i + 1}`, matches: true })));
     const beforeRoll = await page.locator(".die-box").boundingBox();
     await expect(page.getByRole("button", { name: "Roll dice" })).toBeEnabled();
     await expect(guest.getByRole("button", { name: "Roll dice" })).toBeDisabled();
     await page.getByRole("button", { name: "Roll dice" }).click();
-    await expect(page.locator(".cube.rolling")).toBeVisible();
-    await expect(page.locator(".cube.rolling")).toHaveCSS("animation-duration", "2s");
+    await expect(page.locator(".dice-external")).toBeVisible();
     await expect(page.locator(".die-box")).toHaveCSS("box-shadow", "none");
-    await expect(page.locator(".die-face").first()).toHaveCSS("box-shadow", "none");
     const duringRoll = await page.locator(".die-box").boundingBox();
     expect(Math.abs(beforeRoll!.x - duringRoll!.x)).toBeLessThan(1);
-    await expect(guest.locator(".cube.rolling")).toBeVisible();
-    const target = await guest.locator(".cube.rolling").getAttribute("class");
+    await expect(guest.locator(".dice-external")).toBeVisible();
+    const target = Number(await guest.locator(".die-box").getAttribute("data-roll-target"));
+    await expect(guest.locator('.dice-external [class*="_faceFront_"] rect')).toHaveCount(target, { timeout: 2200 });
     await expect(guest.getByRole("status")).toContainText(/rolled [1-6]/);
-    await expect(guest.locator(".cube")).toHaveClass(new RegExp(`side-${target?.match(/target-([1-6])/i)?.[1]}\\b`));
+    await expect(guest.locator(".dice-static i")).toHaveCount(target);
     await guest.screenshot({ path: "test-results/ludo-yellow.png" });
   } finally {
     await guest.close();
@@ -310,7 +288,7 @@ for (const [name, selector] of [
     }
     if (name === "Ludo") {
       await page.getByRole("button", { name: "Roll dice" }).click();
-      await expect(page.locator(".cube.rolling")).toBeVisible();
+      await expect(page.locator(".dice-external")).toBeVisible();
       await expect(page.getByRole("status")).toContainText(/rolled [1-6]/);
     }
     if (name === "UNO") {

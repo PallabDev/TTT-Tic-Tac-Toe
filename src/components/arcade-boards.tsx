@@ -1,4 +1,6 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { CoinDice } from "dice-flip";
+import "dice-flip/dist/index.css";
 import {
   IconArrowLeft,
   IconArrowRight,
@@ -264,6 +266,15 @@ const faces = [
   [1, 3, 5, 7, 9],
   [1, 3, 4, 6, 7, 9],
 ];
+function RollingDie({ target }: { target: number }) {
+  const [pressing, setPressing] = useState(true);
+  const [started] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setTimeout(() => setPressing(false), 350);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return <span className="dice-external" aria-hidden><CoinDice pressing={pressing} pressStart={started} holdDuration={0} targetValue={target} /></span>;
+}
 export function Dice({ r, me, move, rolling, rollingValue, busy }: Props & { rolling: boolean; rollingValue?: number | null }) {
   const mine = r.turn === me;
   if (r.winner !== null) return null;
@@ -277,26 +288,14 @@ export function Dice({ r, me, move, rolling, rollingValue, busy }: Props & { rol
         className={`die-box${rolling ? " is-rolling" : ""}`}
         aria-label="Roll dice"
         title={canRoll ? "Roll dice" : "Dice"}
+        data-roll-target={rolling ? rollingValue : undefined}
         disabled={!canRoll}
         onClick={() => move("roll")}
       >
-        <div className="die-tilt">
-          <div className={`cube side-${value}${rolling ? ` rolling target-${rollingValue ?? value}` : ""}`}>
-            {faces.map((spots, n) => (
-              <div className="die-face" key={n}>
-                {spots.map((pos) => (
-                  <i
-                    key={pos}
-                    style={{
-                      gridColumn: ((pos - 1) % 3) + 1,
-                      gridRow: Math.ceil(pos / 3),
-                    }}
-                  />
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
+        {rolling && rollingValue && <RollingDie target={rollingValue} />}
+        <span className={`dice-static${rolling ? " transitioning" : ""}`} aria-hidden>
+          {faces[value - 1].map((pos) => <i key={pos} style={{ gridColumn: ((pos - 1) % 3) + 1, gridRow: Math.ceil(pos / 3) }} />)}
+        </span>
       </button>
       <span className="sr-only" role="status">
         {rolling ? "Rolling dice" : die ? `${colors[corner(die.player, r.pawns!.length)]} rolled ${value}${r.note ? ` · ${r.note}` : ""}${r.roll && mine ? ". Select a pawn" : ""}` : ""}
