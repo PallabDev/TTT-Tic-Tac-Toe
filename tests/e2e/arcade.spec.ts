@@ -33,9 +33,6 @@ test("full card room stays in view and a guest cannot start it", async ({
     sockets[0].emit("begin", true);
     expect(await problem).toMatch(/Only the host/);
     await page.getByText("Start game").click();
-    await expect(page.locator(".ludo-seat-3.current")).toContainText("Pallab");
-    await expect(guest.locator(".ludo-seat-1.current")).toContainText("Pallab");
-    await expect(guest.locator(".ludo-seat-3")).toContainText("Test");
     await expect(page.locator(".hand button")).toHaveCount(7);
     for (const [width, height] of [
       [320, 568],
@@ -92,6 +89,9 @@ test("invite links, host only start, and both Ludo perspectives", async ({
     );
     await page.screenshot({ path: "test-results/waiting.png" });
     await page.getByText("Start game").click();
+    await expect(page.locator(".ludo-seat-3.current")).toContainText("Pallab");
+    await expect(guest.locator(".ludo-seat-1.current")).toContainText("Pallab");
+    await expect(guest.locator(".ludo-seat-3")).toContainText("Test");
     for (const [p, color] of [
       [page, "Red"],
       [guest, "Yellow"],
@@ -104,13 +104,38 @@ test("invite links, host only start, and both Ludo perspectives", async ({
     await page.screenshot({ path: "test-results/ludo-wide.png" });
     await page.getByText("Roll dice").click();
     await expect(guest.locator(".cube.rolling")).toBeVisible();
+    const target = await guest.locator(".cube.rolling").getAttribute("class");
     await expect(
       guest.getByRole("img", { name: /Rolled [1-6]/ }),
     ).toBeVisible();
+    await expect(guest.locator(".cube")).toHaveClass(new RegExp(`side-${target?.match(/target-([1-6])/i)?.[1]}\\b`));
     await guest.screenshot({ path: "test-results/ludo-yellow.png" });
   } finally {
     await guest.close();
   }
+});
+
+test("chess positions players beside the board and highlights the active turn", async ({ page }) => {
+  await page.goto("/chess");
+  await page.getByLabel("Nickname").fill("Player");
+  await page.getByText("Create room").click();
+  await page.getByText("Fill with bots & play").click();
+  await expect(page.locator(".chess-self.current")).toContainText("Player");
+  await expect(page.locator(".chess-opponent")).toContainText("Bot 2");
+  await page.getByRole("button", { name: "e2 wp" }).click();
+  await page.getByRole("button", { name: "e4", exact: true }).click();
+  await expect(page.locator(".chess-opponent.current")).toBeVisible();
+});
+
+test("chat displays sent messages and the close button dismisses it", async ({ page }) => {
+  await page.goto("/lodo");
+  await page.getByText("Create room").click();
+  await page.getByLabel("Room chat").click();
+  await page.getByLabel("Message", { exact: true }).fill("Hello!");
+  await page.getByLabel("Send").click();
+  await expect(page.locator(".chat-message.own")).toContainText("Hello!");
+  await page.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 for (const count of [3, 4])

@@ -33,12 +33,13 @@ type Room = {
   id: string;
   host: number;
   rolling: boolean;
+  rollingValue: number | null;
   busy: boolean;
   kind: Kind;
   me: number;
   seats: { name: string; online: boolean; bot: boolean }[];
   round: Round | null;
-  chat: { name: string; text: string; time: number }[];
+  chat: { name: string; player?: number; text: string; time: number }[];
 };
 type Panel = "join" | "help" | "chat" | "leave" | null;
 function players(kind: Kind) {
@@ -171,7 +172,6 @@ export default function Arcade({ kind }: { kind?: Kind }) {
   const [copied, copy] = useState("");
   const [seen, read] = useState(0);
   const [sound, toggle] = useState(true);
-  const audio = useRef<AudioContext | null>(null);
   const messages = useRef<HTMLDivElement>(null);
   const last = room?.chat.at(-1)?.time || 0;
   const r = room?.round;
@@ -210,17 +210,10 @@ export default function Arcade({ kind }: { kind?: Kind }) {
     report("");
     open(p);
   }
-  function beep() {
-    const a = audio.current;
-    if (!a) return;
-    const osc = a.createOscillator(),
-      gain = a.createGain();
-    osc.frequency.value = 660;
-    gain.gain.setValueAtTime(0.06, a.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 0.2);
-    osc.connect(gain).connect(a.destination);
-    osc.start();
-    osc.stop(a.currentTime + 0.21);
+  function playSound(name: "dice-roll" | "piece-move" | "card-place") {
+    const clip = new Audio(`/sounds/${name}.ogg`);
+    clip.volume = name === "dice-roll" ? 0.18 : 0.14;
+    void clip.play().catch(() => {});
   }
   useEffect(() => {
     const s = io("/arcade", { transports: ["websocket", "polling"] });
@@ -282,39 +275,26 @@ export default function Arcade({ kind }: { kind?: Kind }) {
     };
   }, [kind]);
   useEffect(() => {
-    if (!sound) return;
-    const unlock = () => {
-      audio.current ??= new AudioContext();
-      void audio.current.resume();
-    };
-    window.addEventListener("pointerdown", unlock, { once: true });
-    return () => window.removeEventListener("pointerdown", unlock);
-  }, [sound]);
-  useEffect(() => {
     if (panel === "chat" && messages.current)
       messages.current.scrollTop = messages.current.scrollHeight;
   }, [panel, last]);
-  const myTurn = !!r && room?.me === r.turn && r.winner === null;
-  useEffect(() => {
-    if (sound && myTurn) beep();
-  }, [sound, myTurn, r?.roll]);
   const pawnPositions = r?.pawns?.map((team) => team.join(",")).join("|");
   const previousPositions = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (sound && room?.busy && previousPositions.current && pawnPositions !== previousPositions.current) beep();
+    if (sound && room?.busy && previousPositions.current && pawnPositions !== previousPositions.current) playSound("piece-move");
     previousPositions.current = pawnPositions;
   }, [pawnPositions, room?.busy, sound]);
   useEffect(() => {
-    if (!sound || !room?.rolling) return;
-    beep();
-    const timer = window.setInterval(beep, 160);
-    return () => window.clearInterval(timer);
+    if (sound && room?.rolling) playSound("dice-roll");
   }, [sound, room?.rolling]);
+  const boardState = r?.board?.join(",") ?? r?.cells?.join(",") ?? r?.top;
+  const previousBoard = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (sound && boardState && previousBoard.current && boardState !== previousBoard.current)
+      playSound(room?.kind === "uno" ? "card-place" : "piece-move");
+    previousBoard.current = boardState;
+  }, [boardState, room?.kind, sound]);
   function send(event: string, value?: unknown) {
-    if (sound) {
-      audio.current ??= new AudioContext();
-      void audio.current.resume();
-    }
     if (!socket.current?.connected) {
       report("Waiting for connection…");
       return;
@@ -330,9 +310,7 @@ export default function Arcade({ kind }: { kind?: Kind }) {
     <div className="actions">
       <button className="tool" aria-label={sound ? "Mute sound" : "Enable sound"} onClick={() => {
         if (!sound) {
-          audio.current ??= new AudioContext();
-          void audio.current.resume();
-          beep();
+          playSound("piece-move");
         }
         sessionStorage.arcadeSound = sound ? "off" : "on";
         toggle(!sound);
@@ -391,8 +369,7 @@ export default function Arcade({ kind }: { kind?: Kind }) {
                     aria-label={sound ? "Mute sound" : "Enable sound"}
                     onClick={() => {
                       if (!sound) {
-                        audio.current ??= new AudioContext();
-                        beep();
+                        playSound("piece-move");
                       }
                       sessionStorage.arcadeSound = sound ? "off" : "on";
                       toggle(!sound);
@@ -571,7 +548,35 @@ export default function Arcade({ kind }: { kind?: Kind }) {
               </div>
             </div>
             <div className="ludo-bottom">
-              <Dice r={r} me={room.me} rolling={room.rolling} busy={room.busy} move={(action) => send("move", action)} />
+              <Dice r={r} me={room.me} rolling={room.rolling} rollingValue={room.rollingValue} busy={room.busy} move={(action) => send("move", action)} />
+              {r.winner !== null && (host ? <button className="play" onClick={() => send("begin")}>Play again</button> : <p>The host can start a rematch.</p>)}
+            </div>
+          </section>
+        ) : room.kind === "chess" ? (
+          <section className="ludo-match chess-match">
+            <div className="ludo-header">
+              <h1 className="sr-only">Chess</h1>
+              <h2 aria-live="polite">{connected ? result : "Reconnecting…"}</h2>
+              {controls}
+            </div>
+            <div className="chess-arena">
+              {room.seats.map((seat, i) => {
+                const active = r.winner === null && r.turn === i;
+                return (
+                  <div key={i} className={`ludo-player chess-player ${i === room.me ? "chess-self" : "chess-opponent"}${active ? " current" : ""}`} aria-current={active ? "true" : undefined}>
+                    <span className="ludo-player-icon" aria-hidden>{seat.bot ? <IconRobot /> : <IconUserCircle />}</span>
+                    <strong title={seat.name}>{seat.name}</strong>
+                    <small>{i === 0 ? "White" : "Black"}{i === room.me ? " · You" : ""}{!seat.bot && !seat.online ? " · Away" : ""}</small>
+                    {active && <span className="ludo-turn-label">Playing</span>}
+                  </div>
+                );
+              })}
+              <div className="stage">
+                <Board r={r} me={room.me} move={(action) => send("move", action)} />
+              </div>
+            </div>
+            <div className="chess-bottom">
+              {r.note && <p>{r.note}</p>}
               {r.winner !== null && (host ? <button className="play" onClick={() => send("begin")}>Play again</button> : <p>The host can start a rematch.</p>)}
             </div>
           </section>
@@ -619,7 +624,7 @@ export default function Arcade({ kind }: { kind?: Kind }) {
               if (panel === "chat") event.preventDefault();
             }}
           >
-            <Dialog.Close className="tool" aria-label="Close">
+            <Dialog.Close className="tool" aria-label="Close" onClick={close}>
               <X />
             </Dialog.Close>
             <Dialog.Title>
@@ -636,11 +641,13 @@ export default function Arcade({ kind }: { kind?: Kind }) {
                 <div ref={messages} className="messages" role="log">
                   {room?.chat.length
                     ? room.chat.map((m, i) => (
-                        <p key={i}>
-                          <strong>{m.name}</strong> {m.text}
-                        </p>
+                        <div key={i} className={`chat-message${m.player === room.me ? " own" : ""}`}>
+                          {m.player !== room.me && <strong>{m.name}</strong>}
+                          <span>{m.text}</span>
+                          <time dateTime={new Date(m.time).toISOString()}>{new Date(m.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
+                        </div>
                       ))
-                    : "No messages yet."}
+                    : <p className="chat-empty">No messages yet. Say hello!</p>}
                 </div>
                 <form
                   className="chat-form"

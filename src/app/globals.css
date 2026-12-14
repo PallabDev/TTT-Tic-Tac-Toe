@@ -585,6 +585,8 @@ h3,
 .chat-sidebar > .tool {
   align-self: flex-end;
   flex: none;
+  position: relative;
+  z-index: 1;
 }
 .chat-sidebar h2 {
   margin-top: -42px;
@@ -594,7 +596,35 @@ h3,
   flex: 1;
   height: auto;
   min-height: 0;
+  margin: 18px -26px 0;
+  padding: 18px 16px;
+  background: #111d1a;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
+.chat-sidebar .chat-message {
+  display: flex;
+  flex-direction: column;
+  align-self: flex-start;
+  max-width: 85%;
+  padding: 8px 10px 5px;
+  background: #2b3b36;
+  border-radius: 3px 10px 10px 10px;
+  color: #f3f4ef;
+  overflow-wrap: anywhere;
+}
+.chat-sidebar .chat-message.own {
+  align-self: flex-end;
+  background: #205b46;
+  border-radius: 10px 3px 10px 10px;
+}
+.chat-message strong { color: #a7d5ae; font-size: 12px; }
+.chat-message time { align-self: flex-end; color: #c0cec5; font-size: 10px; margin-top: 3px; }
+.chat-sidebar .chat-empty { align-self: center; color: #b7c5bc; font-size: 13px; text-align: center; }
+.chat-sidebar .chat-form { padding-top: 14px; }
+.chat-sidebar .chat-form input { border-radius: 22px; padding-inline: 15px; background: #2b3b36; }
+.chat-sidebar .chat-form .play { min-width: 46px; border-radius: 50%; padding: 0; background: #26795a; }
 .chat-sidebar .chat-form input {
   min-width: 0;
 }
@@ -1407,32 +1437,45 @@ body:has(.playing) {
   --rotate: rotateY(180deg);
 }
 .side-2 {
+  --start-y: -90deg;
   transform: rotateY(-90deg);
 }
 .side-3 {
+  --start-x: -90deg;
   transform: rotateX(-90deg);
 }
 .side-4 {
+  --start-x: 90deg;
   transform: rotateX(90deg);
 }
 .side-5 {
+  --start-y: 90deg;
   transform: rotateY(90deg);
 }
 .side-6 {
+  --start-y: -180deg;
   transform: rotateY(-180deg);
 }
 .cube.rolling {
-  animation: tumble 0.8s linear infinite;
+  animation: tumble 850ms ease-out both;
 }
+.target-2 { --end-y: -90deg; }
+.target-3 { --end-x: -90deg; }
+.target-4 { --end-x: 90deg; }
+.target-5 { --end-y: 90deg; }
+.target-6 { --end-y: -180deg; }
 @keyframes tumble {
   0% {
-    transform: rotateX(0) rotateY(0);
+    transform: rotateX(var(--start-x, 0deg)) rotateY(var(--start-y, 0deg));
   }
-  50% {
-    transform: translateY(-9px) rotateX(360deg) rotateY(180deg);
+  30% {
+    transform: translateY(-13px) rotateX(260deg) rotateY(-150deg) rotateZ(35deg);
+  }
+  65% {
+    transform: translateY(-5px) rotateX(510deg) rotateY(-260deg) rotateZ(-12deg);
   }
   100% {
-    transform: rotateX(720deg) rotateY(360deg);
+    transform: rotateX(calc(720deg + var(--end-x, 0deg))) rotateY(calc(-360deg + var(--end-y, 0deg)));
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1642,6 +1685,23 @@ body:has(.playing) {
 .ludo-seat-3 { grid-area: 2 / 1; align-self: end; }
 .ludo-bottom { display: flex; justify-content: center; align-items: center; gap: 16px; }
 .ludo-bottom .dice-row { justify-content: center; }
+.chess-arena {
+  flex: 1;
+  min-height: 0;
+  width: min(100%, calc(100dvh + 10px));
+  align-self: center;
+  display: grid;
+  grid-template-columns: minmax(100px, 150px) minmax(0, 800px);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  justify-content: center;
+  gap: 12px;
+}
+.chess-arena .stage { grid-area: 1 / 2 / 3 / 3; }
+.chess-player { --tone: #cdbd90; }
+.chess-opponent { grid-area: 1 / 1; }
+.chess-self { grid-area: 2 / 1; align-self: end; }
+.chess-bottom { display: flex; justify-content: center; align-items: center; gap: 12px; }
+.chess-bottom:empty { display: none; }
 @media (max-width: 700px) {
   .ludo-match { gap: 6px; }
   .ludo-header h2 { font-size: 18px; }
@@ -1665,6 +1725,18 @@ body:has(.playing) {
   .ludo-seat-2 { grid-area: 3 / 2; }
   .ludo-seat-3 { grid-area: 3 / 1; }
   .ludo-bottom .dice-row { min-height: 66px; }
+  .chess-arena {
+    width: 100%;
+    max-height: calc(100vw + 110px);
+    margin-block: auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 5px;
+  }
+  .chess-arena .stage { grid-area: 2 / 1; }
+  .chess-opponent { grid-area: 1 / 1; }
+  .chess-self { grid-area: 3 / 1; }
+  .chess-player small { display: inline; }
 }
 .die-face {
   background: linear-gradient(135deg, white, var(--ludo-board) 60%, var(--walnut-light));

@@ -265,7 +265,7 @@ const faces = [
   [1, 3, 5, 7, 9],
   [1, 3, 4, 6, 7, 9],
 ];
-export function Dice({ r, me, move, rolling, busy }: Props & { rolling: boolean }) {
+export function Dice({ r, me, move, rolling, rollingValue, busy }: Props & { rolling: boolean; rollingValue?: number | null }) {
   const mine = r.turn === me;
   if (r.winner !== null) return null;
   const die = r.die;
@@ -278,7 +278,7 @@ export function Dice({ r, me, move, rolling, busy }: Props & { rolling: boolean 
         aria-label={rolling ? "Rolling dice" : die ? "Rolled " + value : "Dice"}
       >
         <div className="die-tilt">
-          <div className={`cube side-${value}${rolling ? " rolling" : ""}`}>
+          <div className={`cube side-${value}${rolling ? ` rolling target-${rollingValue ?? value}` : ""}`}>
             {faces.map((spots, n) => (
               <div className="die-face" key={n}>
                 {spots.map((pos) => (

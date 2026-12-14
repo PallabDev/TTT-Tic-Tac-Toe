@@ -24,10 +24,14 @@ export function install(io) {
       return false;
     if (round.kind === "ludo" && !round.roll && action === "roll") {
       room.rolling = true;
+      room.rollingSnapshot = structuredClone(round);
+      move(round, player, action);
+      room.rollingValue = round.die.value;
       setTimeout(() => {
-        if (rooms.get(room.id) !== room) return;
+        if (rooms.get(room.id) !== room || room.round !== round) return;
         room.rolling = false;
-        move(round, player, action);
+        room.rollingSnapshot = null;
+        room.rollingValue = null;
         if (round.turn !== player) pause(room, round);
         else if (round.roll) {
           const legal = ludoMoves(round);
@@ -90,9 +94,10 @@ export function install(io) {
         me,
         host: players.findIndex((seat) => !seat.bot),
         rolling: !!room.rolling,
+        rollingValue: room.rollingValue ?? null,
         busy: !!room.playback || !!room.paused || !!room.autoMove,
         chat,
-        round: round ? view(room.playback || round, me) : null,
+        round: round ? view(room.rollingSnapshot || room.playback || round, me) : null,
       }),
     );
     if (
@@ -254,7 +259,7 @@ export function install(io) {
       if (Date.now() - lastChat < 600)
         return fail("Please wait a moment between messages.");
       lastChat = room.updated = Date.now();
-      room.chat.push({ name: seat.name, text: text.trim(), time: lastChat });
+      room.chat.push({ name: seat.name, player: room.players.indexOf(seat), text: text.trim(), time: lastChat });
       if (room.chat.length > 50) room.chat.shift();
       push(room);
     });
