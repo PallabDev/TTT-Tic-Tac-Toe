@@ -274,7 +274,7 @@ export function Dice({ r, me, move, rolling, rollingValue, busy }: Props & { rol
     <div className="dice-row">
       <button
         type="button"
-        className="die-box"
+        className={`die-box${rolling ? " is-rolling" : ""}`}
         aria-label="Roll dice"
         title={canRoll ? "Roll dice" : "Dice"}
         disabled={!canRoll}

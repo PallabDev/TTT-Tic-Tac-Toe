@@ -107,6 +107,8 @@ test("invite links, host only start, and both Ludo perspectives", async ({
     await expect(guest.getByRole("button", { name: "Roll dice" })).toBeDisabled();
     await page.getByRole("button", { name: "Roll dice" }).click();
     await expect(page.locator(".cube.rolling")).toBeVisible();
+    await expect(page.locator(".die-box")).toHaveCSS("box-shadow", "none");
+    await expect(page.locator(".die-face").first()).toHaveCSS("box-shadow", "none");
     const duringRoll = await page.locator(".die-box").boundingBox();
     expect(Math.abs(beforeRoll!.x - duringRoll!.x)).toBeLessThan(1);
     await expect(guest.locator(".cube.rolling")).toBeVisible();

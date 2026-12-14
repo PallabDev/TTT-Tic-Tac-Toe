@@ -1436,6 +1436,13 @@ body:has(.playing) {
 .die-box:enabled:hover {
   box-shadow: 0 0 0 3px #fff0b5, 0 0 24px #ffc454dd;
 }
+.die-box.is-rolling {
+  outline: none;
+  box-shadow: none;
+}
+.die-box.is-rolling .die-face {
+  box-shadow: none;
+}
 .cube {
   position: relative;
   width: 100%;
