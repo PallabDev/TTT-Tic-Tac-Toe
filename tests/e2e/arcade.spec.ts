@@ -33,6 +33,9 @@ test("full card room stays in view and a guest cannot start it", async ({
     sockets[0].emit("begin", true);
     expect(await problem).toMatch(/Only the host/);
     await page.getByText("Start game").click();
+    await expect(page.locator(".ludo-seat-3.current")).toContainText("Pallab");
+    await expect(guest.locator(".ludo-seat-1.current")).toContainText("Pallab");
+    await expect(guest.locator(".ludo-seat-3")).toContainText("Test");
     await expect(page.locator(".hand button")).toHaveCount(7);
     for (const [width, height] of [
       [320, 568],

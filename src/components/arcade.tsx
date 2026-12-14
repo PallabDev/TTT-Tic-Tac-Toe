@@ -545,23 +545,43 @@ export default function Arcade({ kind }: { kind?: Kind }) {
               )}
             </div>
           </section>
+        ) : room.kind === "ludo" ? (
+          <section className="ludo-match">
+            <div className="ludo-header">
+              <h1 className="sr-only">Ludo</h1>
+              <h2 aria-live="polite">{connected ? result : "Reconnecting…"}</h2>
+              {controls}
+            </div>
+            <div className="ludo-arena">
+              {room.seats.map((seat, i) => {
+                const tone = corner(i, room.seats.length);
+                const position = (tone + 3 - corner(room.me, room.seats.length)) % 4;
+                const active = r.winner === null && r.turn === i;
+                return (
+                  <div key={i} className={`ludo-player ludo-seat-${position} tone${tone}${active ? " current" : ""}`} aria-current={active ? "true" : undefined}>
+                    <span className="ludo-player-icon" aria-hidden>{seat.bot ? <IconRobot /> : <IconUserCircle />}</span>
+                    <strong title={seat.name}>{seat.name}</strong>
+                    <small>{colors[tone]}{i === room.me ? " · You" : ""}{!seat.bot && !seat.online ? " · Away" : ""}</small>
+                    {active && <span className="ludo-turn-label">Playing</span>}
+                  </div>
+                );
+              })}
+              <div className="stage">
+                <Board r={r} me={room.me} busy={room.busy || room.rolling} move={(action) => send("move", action)} />
+              </div>
+            </div>
+            <div className="ludo-bottom">
+              <Dice r={r} me={room.me} rolling={room.rolling} busy={room.busy} move={(action) => send("move", action)} />
+              {r.winner !== null && (host ? <button className="play" onClick={() => send("begin")}>Play again</button> : <p>The host can start a rematch.</p>)}
+            </div>
+          </section>
         ) : (
           <section className={"match match-" + room.kind}>
             <div className="match-info">
               <h1>{game.name}</h1>
               <h2 aria-live="polite">{connected ? result : "Reconnecting…"}</h2>
               <Roster room={room} />
-              {room.kind === "ludo" ? (
-                <Dice
-                  r={r}
-                  me={room.me}
-                  rolling={room.rolling}
-                  busy={room.busy}
-                  move={(action) => send("move", action)}
-                />
-              ) : (
-                <p className="note">{r.note}</p>
-              )}
+              <p className="note">{r.note}</p>
               {r.winner !== null &&
                 (host ? (
                   <button className="play" onClick={() => send("begin")}>
