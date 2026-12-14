@@ -1452,6 +1452,7 @@ body:has(.playing) {
   grid-template: repeat(3, 1fr) / repeat(3, 1fr);
   gap: 8%;
   padding: 14%;
+  border-radius: 5%;
   background: var(--ludo-board);
   box-shadow: inset 0 0 0 1px var(--walnut-light);
   backface-visibility: hidden;
@@ -1500,25 +1501,20 @@ body:has(.playing) {
   transform: rotateY(-180deg);
 }
 .cube.rolling {
-  animation: tumble 1600ms ease-out both;
+  animation: tumble 1600ms ease-in-out both;
 }
-.target-2 { --end-y: -90deg; }
-.target-3 { --end-x: -90deg; }
-.target-4 { --end-x: 90deg; }
-.target-5 { --end-y: 90deg; }
-.target-6 { --end-y: -180deg; }
+.target-1 { --end-x: 720deg; --end-z: -720deg; }
+.target-2 { --end-y: -450deg; --end-z: -1440deg; }
+.target-3 { --end-x: -810deg; --end-z: -1080deg; }
+.target-4 { --end-x: 450deg; --end-z: -720deg; }
+.target-5 { --end-y: 810deg; --end-z: 720deg; }
+.target-6 { --end-y: -900deg; --end-z: 1080deg; }
 @keyframes tumble {
   0% {
-    transform: rotateX(var(--start-x, 0deg)) rotateY(var(--start-y, 0deg));
-  }
-  30% {
-    transform: translateY(-13px) rotateX(260deg) rotateY(-150deg) rotateZ(35deg);
-  }
-  65% {
-    transform: translateY(-5px) rotateX(510deg) rotateY(-260deg) rotateZ(-12deg);
+    transform: rotateX(var(--start-x, 0deg)) rotateY(var(--start-y, 0deg)) rotateZ(0deg);
   }
   100% {
-    transform: rotateX(calc(720deg + var(--end-x, 0deg))) rotateY(calc(-360deg + var(--end-y, 0deg)));
+    transform: rotateX(var(--end-x, 0deg)) rotateY(var(--end-y, 0deg)) rotateZ(var(--end-z, 0deg));
   }
 }
 @media (prefers-reduced-motion: reduce) {
