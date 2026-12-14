@@ -23,10 +23,11 @@ app.prepare().then(async () => {
   const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 5 });
   const httpServer = createServer((req, res) => handle(req, res, parse(req.url, true)));
   const io = new Server(httpServer, {
+    maxHttpBufferSize: 8192,
     transports: ["websocket", "polling"],
     allowRequest(req, callback) {
       const origin = req.headers.origin;
-      const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
+      const host = req.headers.host;
       try {
         callback(null, !origin || new URL(origin).host === host);
       } catch {
@@ -35,6 +36,8 @@ app.prepare().then(async () => {
     },
   });
   global.io = io;
+  const { install } = await import("./arcade/rooms.mjs");
+  install(io);
 
   // Guest identity comes from a signed HttpOnly cookie, never from client-supplied IDs.
   io.use(async (socket, done) => {

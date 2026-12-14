@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Suspense, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowUpRight, Link2, ShieldCheck, Zap } from "lucide-react";
+import { IconArrowUpRight as ArrowUpRight, IconLink as Link2, IconShieldCheck as ShieldCheck, IconBolt as Zap } from "@tabler/icons-react";
 import { useGuest } from "@/lib/guest-context";
 import { ArenaHeader, ArenaFooter } from "@/components/arena-shell";
 import { RoomEntry } from "@/components/room-entry";

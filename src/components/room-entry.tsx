@@ -2,7 +2,7 @@
 
 import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, CircleAlert, Link2, LoaderCircle, ShieldCheck, Users } from "lucide-react";
+import { IconArrowRight as ArrowRight, IconCheck as Check, IconAlertCircle as CircleAlert, IconLink as Link2, IconLoader2 as LoaderCircle, IconShieldCheck as ShieldCheck, IconUsers as Users } from "@tabler/icons-react";
 import { api, type Room } from "@/lib/api";
 import { useGuest } from "@/lib/guest-context";
 import { Button } from "@/components/ui/button";

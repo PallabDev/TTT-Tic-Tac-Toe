@@ -25,6 +25,7 @@ const app = spawn(process.execPath, ["server.js"], {
   env: {
     ...process.env,
     NODE_ENV: "development",
+    PGLITE_TEST: "1",
     PORT: "4317",
     DATABASE_URL: `postgresql://postgres:postgres@${socketServer.getServerConn()}/postgres`,
     JWT_SECRET: "isolated-test-secret-with-at-least-32-characters-only",

@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 
-const evidence = "docs/ui-redesign/evidence";
+const evidence = "test-results/classic";
 
 test("desktop/mobile design, validation recovery, keyboard tabs and reduced motion", async ({ browser, playwright }) => {
   await mkdir(evidence, { recursive: true });
@@ -12,7 +12,7 @@ test("desktop/mobile design, validation recovery, keyboard tabs and reduced moti
   const host = await playwright.request.newContext({ baseURL: "http://localhost:4317" });
   const page = await context.newPage();
   try {
-    await page.goto("/");
+    await page.goto("/classic");
     await page.evaluate(() => document.fonts.ready);
     await expect(page.locator(".stat-value").first()).toHaveText(/\d/);
     await expect(page.locator(".animate-spotlight")).toHaveCSS("opacity", "1");
@@ -81,16 +81,26 @@ test("desktop/mobile design, validation recovery, keyboard tabs and reduced moti
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.goto("/");
+    await page.goto("/classic");
     await page.evaluate(() => document.fonts.ready);
     await expect(page.locator(".animate-spotlight")).toHaveCSS("animation-duration", "1e-05s");
     await page.screenshot({ path: `${evidence}/reduced-motion-mobile.png`, fullPage: true });
     const colors = await page.evaluate(() => {
       const body = getComputedStyle(document.body);
       const paragraph = getComputedStyle(document.querySelector(".hero-secondary")!);
-      return { foreground: body.color, background: body.backgroundColor, secondary: paragraph.color };
+      const sample = document.createElement("span");
+      document.body.append(sample);
+      sample.style.color = "var(--text)";
+      const foreground = body.color === getComputedStyle(sample).color;
+      const muted = document.createElement("span");
+      muted.style.color = "var(--text-muted)";
+      document.body.append(muted);
+      const secondary = paragraph.color === getComputedStyle(muted).color;
+      muted.remove();
+      sample.remove();
+      return { foreground, background: body.backgroundColor, secondary };
     });
-    expect(colors).toEqual({ foreground: "rgb(244, 245, 239)", background: "rgb(11, 14, 17)", secondary: "rgb(167, 176, 184)" });
+    expect(colors).toEqual({ foreground:true, background:"rgb(13, 6, 15)", secondary:true });
     await page.getByRole("link", { name: "Join a room", exact: true }).first().click();
     await expect(page).toHaveURL(/\/lobby\?mode=join$/);
     await expect(page.getByLabel("Your name")).toHaveValue("Alex");

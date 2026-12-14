@@ -1,6 +1,12 @@
 node_modules
 .next
 .git
+.agents
+tests
+test-results
+docs
+*.log
+src/generated
 .env*
 !.env.example
 npm-debug.log*

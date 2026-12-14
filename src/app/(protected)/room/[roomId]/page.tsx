@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Check, CircleAlert, Copy, Link2, LoaderCircle, RotateCcw, Trophy, Wifi, WifiOff } from "lucide-react";
+import { IconArrowLeft as ArrowLeft, IconCheck as Check, IconAlertCircle as CircleAlert, IconCopy as Copy, IconLink as Link2, IconLoader2 as LoaderCircle, IconRotate as RotateCcw, IconTrophy as Trophy, IconWifi as Wifi, IconWifiOff as WifiOff } from "@tabler/icons-react";
 import { useGuest } from "@/lib/guest-context";
 import { api, RequestError, type Room } from "@/lib/api";
 import { getSocket } from "@/lib/socket-client";

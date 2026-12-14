@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { IconArrowUpRight as ArrowUpRight } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 
 export function ArenaHeader({ compact = false }: { compact?: boolean }) {

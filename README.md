@@ -1,8 +1,27 @@
-# T3 Arena - Multiplayer Tic-Tac-Toe
+# Crown Arcade
+
+Open `/uno`, `/lodo` (also `/ludo`), `/tic-tac-toe` or `/chess`. You can also choose a game at `/`, create a room, and share its seven-character code or the URL in the address bar. Guests can skip the nickname. Open the speech bubble for private room chat. The host starts a round when enough guests have joined, or can fill the minimum seats with bots.
+
+| Game | Seats |
+| --- | --- |
+| UNO | 4–10 |
+| Ludo | 2–4 |
+| Tic Tac Toe | 2 |
+| Chess | 2 |
+
+Game descriptions and limits live in `arcade/catalog.mjs`. The server checks moves in `arcade/engine.mjs` and sends each player a private view through `arcade/rooms.mjs`. Keep one server replica. Rooms and the latest 50 chat messages live in memory, expire after 30 minutes of inactivity, and disappear on restart. Refresh in the same tab within 60 seconds to resume a seat. A bot replaces a departing player during a round.
+
+Change the palette and font tokens in `src/app/globals.css`. Work Sans and Fugaz One are served locally. The table uses Poly Haven’s CC0 [Wood Table](https://polyhaven.com/a/wood_table) and [Wool Boucle](https://polyhaven.com/a/wool_boucle) textures in `public/boards`. Controls and chess pieces use Tabler Icons.
+
+Two-player Ludo uses Red and Yellow. Every player sees their own yard at bottom left. The card game uses house rules with seven starting cards, star wildcards and a two-card penalty for missing the UNO call. Open the help icon during a match for the rules.
+
+## Classic Tic Tac Toe
+
+The original database-backed game remains at `/classic`. Its lobby, six-digit codes and statistics are separate from arcade rooms.
 
 A live two-player tic-tac-toe app. Enter your name, create a room, and invite a friend with a six-digit code or a link. No account, email address, or password is needed.
 
-## Features
+### Classic features
 
 - Anonymous guest sessions with display names (1–24 characters).
 - Exactly two seats per room, enforced by database constraints and transactions.
@@ -17,7 +36,7 @@ A live two-player tic-tac-toe app. Enter your name, create a room, and invite a 
 
 Next.js 16 App Router, React 19, TypeScript, Tailwind CSS 4, PostgreSQL, Prisma 7, and Socket.IO. A custom Node.js server runs Next.js and Socket.IO together.
 
-The UI uses shadcn components with shared dark-theme tokens, Kobra's adapted segmented room-code input, and Aceternity's Spotlight. Geist is served locally. Registry sources are configured in `components.json`; reusable controls live in `src/components/ui/`.
+The UI uses shadcn components with shared dark-theme tokens. Registry sources are configured in `components.json` and reusable controls live in `src/components/ui/`.
 
 The redesign target, design decisions, and desktop/mobile verification artifacts live in `docs/ui-redesign/`. The target image is a development reference; the actual pages use semantic HTML and working controls.
 

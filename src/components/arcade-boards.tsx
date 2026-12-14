@@ -1,0 +1,447 @@
+import { useState } from "react";
+import {
+  IconArrowLeft,
+  IconArrowRight,
+  IconStarFilled,
+  IconChessKingFilled,
+  IconChessQueenFilled,
+  IconChessBishopFilled,
+  IconChessKnightFilled,
+  IconChessRookFilled,
+  IconChessFilled,
+} from "@tabler/icons-react";
+import { matches, outer, safe, colors, corner } from "../../arcade/catalog.mjs";
+export type Round = {
+  turn: number;
+  winner: number | null;
+  note: string;
+  cells?: string[];
+  line?: number[];
+  hand?: string[];
+  counts?: number[];
+  called?: boolean;
+  direction?: number;
+  top: string;
+  board?: string[];
+  moves: string[];
+  check: boolean;
+  pawns?: number[][];
+  roll?: number;
+  die?: { player: number; value: number };
+};
+type Props = {
+  r: Round;
+  me: number;
+  busy?: boolean;
+  move: (action: string | number | { index: number; color: number }) => void;
+};
+
+const symbols: Record<string, typeof IconChessFilled> = {
+  k: IconChessKingFilled,
+  q: IconChessQueenFilled,
+  r: IconChessRookFilled,
+  b: IconChessBishopFilled,
+  n: IconChessKnightFilled,
+  p: IconChessFilled,
+};
+const square = (i: number) => "abcdefgh"[i % 8] + (8 - Math.floor(i / 8));
+function ChessBoard({ r, me, move }: Props) {
+  const [source, pick] = useState("");
+  const [promotion, promote] = useState("");
+  const turn = r.turn === me && r.winner === null;
+  function select(to: string) {
+    const lan = source + to;
+    if (source && r.moves.some((m) => m.startsWith(lan))) {
+      if (r.moves.includes(lan)) move(lan);
+      else promote(lan);
+      pick("");
+    } else pick(r.moves.some((m) => m.startsWith(to)) ? to : "");
+  }
+  return (
+    <>
+      <div className="checkers">
+        {r.board?.map((_, n) => {
+          const i = me ? 63 - n : n,
+            pos = square(i),
+            piece = r.board![i];
+          const target =
+            source && r.moves.some((m) => m.startsWith(source + pos));
+          const Piece = symbols[piece[1]];
+          return (
+            <button
+              key={pos}
+              disabled={!turn || !!promotion}
+              aria-label={pos + " " + piece}
+              className={[
+                (n + Math.floor(n / 8)) % 2 ? "dark-square" : "",
+                piece[0] === "w" ? "white-piece" : "",
+                pos === source ? "picked" : "",
+                target ? "legal" : "",
+              ].join(" ")}
+              onClick={() => select(pos)}
+            >
+              {Piece && <Piece aria-hidden />}
+              {n % 8 === 0 && <small>{pos[1]}</small>}
+              {n >= 56 && <sup>{pos[0]}</sup>}
+            </button>
+          );
+        })}
+      </div>
+      {promotion && (
+        <div className="promotion">
+          Promote to{" "}
+          {["q", "r", "b", "n"].map((p, i) => (
+            <button
+              className="tool"
+              key={p}
+              onClick={() => {
+                move(promotion + p);
+                promote("");
+              }}
+            >
+              {["Queen", "Rook", "Bishop", "Knight"][i]}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+function rotate(row: number, col: number, seat: number) {
+  for (let i = 0; i < seat; i++) [row, col] = [col, 14 - row];
+  return row * 15 + col;
+}
+const quarter = [
+  [6, 1],
+  [6, 2],
+  [6, 3],
+  [6, 4],
+  [6, 5],
+  [5, 6],
+  [4, 6],
+  [3, 6],
+  [2, 6],
+  [1, 6],
+  [0, 6],
+  [0, 7],
+  [0, 8],
+];
+const track = colors.flatMap((_, s) =>
+  quarter.map(([a, b]) => rotate(a, b, s)),
+);
+function locationOf(s: number, p: number, j: number) {
+  if (p < 0) return rotate(1 + Math.floor(j / 2) * 3, 1 + (j % 2) * 3, s);
+  if (p < 51) return track[outer(s, p)];
+  return rotate(7, p - 50, s);
+}
+function Pawn({ id }: { id: string }) {
+  const body = "paint-" + id,
+    head = "head-" + id;
+  return (
+    <svg viewBox="0 0 80 104" aria-hidden="true">
+      <defs>
+        <linearGradient id={body} x2="1" y2=".1">
+          <stop stopColor="var(--shadow-tone)" />
+          <stop offset=".16" stopColor="currentColor" />
+          <stop offset=".34" stopColor="var(--shine-tone)" />
+          <stop offset=".46" stopColor="currentColor" />
+          <stop offset=".84" stopColor="var(--shadow-tone)" />
+          <stop offset="1" stopColor="currentColor" />
+        </linearGradient>
+        <radialGradient id={head} cx=".28" cy=".22" r=".83">
+          <stop stopColor="var(--shine-tone)" />
+          <stop offset=".35" stopColor="currentColor" />
+          <stop offset=".87" stopColor="var(--shadow-tone)" />
+          <stop offset="1" stopColor="currentColor" />
+        </radialGradient>
+      </defs>
+      <ellipse cx="40" cy="93" rx="36" ry="10" fill="black" opacity=".32" />
+      <g fill={`url(#${body})`} stroke="var(--shadow-tone)" strokeWidth="1.4">
+        <path d="M5 84Q5 73 40 73T75 84V89C74 105 6 105 5 89Z" />
+        <path d="M7 83C8 74 27 65 24 40H56C53 65 72 74 73 83C69 96 11 96 7 83Z" />
+        <ellipse cx="40" cy="43" rx="20" ry="6" />
+        <circle cx="40" cy="26" r="24" fill={`url(#${head})`} />
+      </g>
+      <ellipse
+        cx="30"
+        cy="15"
+        rx="8"
+        ry="4"
+        fill="white"
+        opacity=".66"
+        transform="rotate(-39 30 15)"
+      />
+      <path
+        d="M31 53Q29 69 19 79M12 87Q20 92 42 92"
+        stroke="white"
+        opacity=".45"
+        strokeWidth="3"
+        fill="none"
+      />
+    </svg>
+  );
+}
+function Ludo({ r, me, move, busy }: Props) {
+  const turn = !busy && r.turn === me && r.winner === null;
+  const count = r.pawns!.length;
+  const angle = (3 - corner(me, count)) * 90;
+  const tokens = r.pawns!.flatMap((team, s) =>
+    team.map((p, j) => ({
+      s: corner(s, count),
+      j,
+      pos: locationOf(corner(s, count), p, j),
+      legal:
+        turn &&
+        s === me &&
+        !!r.roll &&
+        (p < 0 ? r.roll === 6 : p + r.roll <= 56),
+    })),
+  );
+  return (
+    <>
+      <div className="race" style={{ transform: `rotate(${angle}deg)` }}>
+        {colors.map((color, i) => (
+          <div
+            key={color}
+            className={"yard tone" + i}
+            style={{ gridArea: ["1/1", "1/10", "10/10", "10/1"][i]+"/span 6/span 6" }}
+          >
+            <div className="nest">
+              {[0, 1, 2, 3].map((n) => (
+                <i key={n} />
+              ))}
+            </div>
+          </div>
+        ))}
+        <div className="finish" />
+        {Array.from({ length: 225 }, (_, i) => {
+          const ix = track.indexOf(i);
+          const home = colors.findIndex((_, s) =>
+            [1, 2, 3, 4, 5, 6].some((c) => rotate(7, c, s) === i),
+          );
+          const here = tokens.filter((t) => t.pos === i);
+          const first = here.find((t) => t.legal) || here[0];
+          const star = ix >= 0 && safe(ix);
+          const tint = ix >= 0 && ix % 13 === 0 ? ix / 13 : home;
+          return (
+            <div
+              key={i}
+              style={{
+                gridArea: 1 + Math.floor(i / 15) + "/" + ((i % 15) + 1),
+              }}
+              className={`spot tone${tint} ${ix >= 0 || home >= 0 ? "path" : ""}`}
+            >
+              {star && <IconStarFilled size="66%" aria-hidden />}
+              {first && (
+                <button
+                  disabled={!first.legal}
+                  style={{ rotate: -angle + "deg" }}
+                  aria-label={colors[first.s] + " pawn " + (first.j + 1)}
+                  onClick={() => move(first.j)}
+                  className={
+                    "pawn tone" +
+                    first.s +
+                    (ix < 0 && home < 0 ? " in-yard" : "")
+                  }
+                >
+                  <Pawn id={first.s + "-" + first.j} />
+                  {here.length > 1 && <b>{here.length}</b>}
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+const faces = [
+  [5],
+  [1, 9],
+  [1, 5, 9],
+  [1, 3, 7, 9],
+  [1, 3, 5, 7, 9],
+  [1, 3, 4, 6, 7, 9],
+];
+export function Dice({ r, me, move, rolling, busy }: Props & { rolling: boolean }) {
+  const mine = r.turn === me;
+  if (r.winner !== null) return null;
+  const die = r.die;
+  const value = die?.value ?? 1;
+  return (
+    <div className="dice-row">
+      <div
+        className="die-box"
+        role="img"
+        aria-label={rolling ? "Rolling dice" : die ? "Rolled " + value : "Dice"}
+      >
+        <div className="die-tilt">
+          <div className={`cube side-${value}${rolling ? " rolling" : ""}`}>
+            {faces.map((spots, n) => (
+              <div className="die-face" key={n}>
+                {spots.map((pos) => (
+                  <i
+                    key={pos}
+                    style={{
+                      gridColumn: ((pos - 1) % 3) + 1,
+                      gridRow: Math.ceil(pos / 3),
+                    }}
+                  />
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="die-action">
+        {!rolling && die && (
+          <small>
+            {colors[corner(die.player, r.pawns!.length)]} rolled {value}
+            {r.note ? " · " + r.note : ""}
+          </small>
+        )}
+        {rolling ? (
+          <strong>Rolling…</strong>
+        ) : busy ? (
+          <strong>Watch the move…</strong>
+        ) : r.roll ? (
+          <strong>{mine ? "Select a pawn" : "Choosing a pawn…"}</strong>
+        ) : (
+          <button
+            className="play"
+            disabled={!mine}
+            onClick={() => move("roll")}
+          >
+            Roll dice
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+function CardFace({ card }: { card: string }) {
+  return (
+    <span className={"face tone" + card[0]}>
+      <small>{colors[Number(card[0])]}</small>
+      <b>{card[1] === "+" ? "+2" : card[1]}</b>
+    </span>
+  );
+}
+export function Board(props: Props) {
+  const { r, me, move } = props;
+  const turn = r.turn === me && r.winner === null;
+  if (r.board) return <ChessBoard {...props} />;
+  if (r.pawns) return <Ludo {...props} />;
+  if (r.cells)
+    return (
+      <div className="three">
+        {r.cells.map((v, i) => (
+          <button
+            key={i}
+            disabled={!turn || !!v}
+            aria-label={"Square " + (i + 1) + " " + v}
+            className={v + (r.line?.includes(i) ? " won" : "")}
+            onClick={() => move(i)}
+          >
+            {v}
+          </button>
+        ))}
+      </div>
+    );
+  return <Uno r={r} me={me} move={move} />;
+}
+
+function Uno({ r, me, move }: Props) {
+  const turn = r.turn === me && r.winner === null;
+  const [page, setPage] = useState(0);
+  const [wild, choose] = useState<number | null>(null);
+  const size = 8;
+  const hand = r.hand!;
+  const pages = Math.ceil(hand.length / size);
+  const current = Math.max(0, Math.min(page, pages - 1));
+  const start = current * size;
+  return (
+    <div className="card-table">
+      <div className="pile">
+        <button
+          className="face deck"
+          disabled={!turn}
+          onClick={() => move("draw")}
+        >
+          Draw
+        </button>
+        <CardFace card={r.top} />
+        <div className="uno-action">
+          <span>{r.direction === 1 ? "Clockwise" : "Reverse"}</span>
+          <button
+            disabled={
+              !turn ||
+              r.called ||
+              hand.length !== 2 ||
+              !hand.some((c) => matches(c, r.top))
+            }
+            onClick={() => move("uno")}
+          >
+            {r.called ? "UNO!" : "Call UNO"}
+          </button>
+        </div>
+      </div>
+      {wild !== null && (
+        <div className="promotion">
+          <strong>Choose a color</strong>
+          {colors.map((c, color) => (
+            <button
+              className={"tool tone" + color}
+              key={c}
+              onClick={() => {
+                move({ index: wild, color });
+                choose(null);
+              }}
+            >
+              {c}
+            </button>
+          ))}
+          <button className="tool" onClick={() => choose(null)}>
+            Cancel
+          </button>
+        </div>
+      )}
+      <div className="hand-label">
+        {pages > 1 && (
+          <button
+            className="tool"
+            aria-label="Previous cards"
+            disabled={!current}
+            onClick={() => setPage(current - 1)}
+          >
+            <IconArrowLeft />
+          </button>
+        )}
+        <h3>Your hand {pages > 1 && ` · ${current + 1} / ${pages}`}</h3>
+        {pages > 1 && (
+          <button
+            className="tool"
+            aria-label="Next cards"
+            disabled={current === pages - 1}
+            onClick={() => setPage(current + 1)}
+          >
+            <IconArrowRight />
+          </button>
+        )}
+      </div>
+      <div className="hand">
+        {hand.slice(start, start + size).map((c, i) => (
+          <button
+            key={i}
+            disabled={!turn || !matches(c, r.top)}
+            onClick={() => (c[1] === "★" ? choose(start + i) : move(start + i))}
+          >
+            <CardFace card={c} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}

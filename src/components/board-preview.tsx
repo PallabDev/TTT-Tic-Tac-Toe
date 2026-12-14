@@ -1,4 +1,5 @@
 import { GameMark } from "@/components/game-mark";
+import { IconArrowUpRight } from "@tabler/icons-react";
 import { Badge } from "@/components/ui/badge";
 
 export function BoardPreview({ compact = false }: { compact?: boolean }) {
@@ -21,7 +22,7 @@ export function BoardPreview({ compact = false }: { compact?: boolean }) {
           <line x1="8" y1="15.6667" x2="92" y2="15.6667" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
         </svg>
       </div>
-      <p className="preview-caption">Your next match starts here <span aria-hidden="true">↗</span></p>
+      <p className="preview-caption">Your next match starts here <IconArrowUpRight size={16} aria-hidden="true" /></p>
     </div>
   );
 }

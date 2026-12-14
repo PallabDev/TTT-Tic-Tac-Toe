@@ -50,7 +50,7 @@ test("name-only invites, refresh, two seats and distinct connected-player counts
     await expect(host.locator(".game-cell")).toHaveCount(9);
     await expect.poll(async () => (await (await request.get("/api/stats")).json()).data.activePlayers).toBe(3);
     const extraTab = await contexts[0].newPage();
-    await extraTab.goto("/");
+    await extraTab.goto("/classic");
     await expect(extraTab.getByRole("heading", { name: /Small grid/ })).toBeVisible();
     await expect(extraTab.locator('[title="Named players connected right now"] strong')).toHaveText("3");
     expect((await (await request.get("/api/stats")).json()).data.roomsPlayed).toBe(before.roomsPlayed + 1);
@@ -113,7 +113,7 @@ test("code join, live winning line and confetti, replay, draw and persistent sta
     await guest.getByLabel("Room code", { exact: false }).fill(code);
     await guest.getByRole("button", { name: "Join with code" }).click();
     await expect(guest).toHaveURL(new RegExp(`/room/${code}$`));
-    await landing.goto("/");
+    await landing.goto("/classic");
     await expect(landing.locator('[title="Rooms where two players started a game"] strong')).toHaveText(String(before.roomsPlayed + 1));
 
     for (const [index, cell] of [0, 3, 1, 4, 2].entries()) {

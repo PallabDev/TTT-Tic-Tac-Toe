@@ -5,7 +5,7 @@ import { api, type Stats } from "@/lib/api";
 import { getSocket } from "@/lib/socket-client";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Info } from "lucide-react";
+import { IconInfoCircle as Info } from "@tabler/icons-react";
 
 export function LiveStats() {
   const [stats, setStats] = useState<Stats | null>(null);
